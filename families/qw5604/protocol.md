@@ -39,7 +39,7 @@ The handler declares only the Casio watch features service as primary. [DEC] All
 
 A read writes the class byte to ALL_REQ, and the answer arrives on ALL_FEAT with the same class byte at index 0. A write sends class byte plus payload to ALL_FEAT, truncated to 20 bytes total. A notification whose class byte is 0xFF signals an error, with the status in payload byte 0. [DEC] Read and write waits in the tunnelling layer time out at 10 seconds. [DEC]
 
-The transport is negotiated at discovery time: the client tunnels only when the watch exposes the ALL_FEAT characteristic. The model flag for all-features tunnelling is enabled for all four models, and the payload offsets that depend on that flag use the tunneled layout. [DEC]
+The transport is negotiated at discovery time: the client tunnels only when the watch exposes the ALL_FEAT characteristic. The model flag for all-features tunnelling is enabled for all four models, and the payload offsets that depend on that flag use the tunnelled layout. [DEC]
 
 ## Feature and opcode table
 
@@ -50,7 +50,7 @@ Payload offsets exclude the class byte. Dir uses R for read, W for write and N f
 | Class | Name | Dir | Payload layout | Marks |
 |---|---|---|---|---|
 | 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (0 = none, 1 = manual, 4 = timezone change, 8 = DST) | [DEC] |
-| 0x11 | BLE_SETTINGS | R/W | Tunneled offsets: alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, interval mode u16le at 7, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
+| 0x11 | BLE_SETTINGS | R/W | Tunnelled offsets: alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, interval mode u16le at 7, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
 | 0x13 | BASIC | R/W | Layout not recovered for this family | [?] |
 | 0x15 | ALM_1 | R/W | Alarm record access flag enabled, layout not recovered for this family | [DEC][?] |
 | 0x16 | ALM_2 | R/W | Second alarm record access, disabled for this family | [DEC] |
@@ -133,7 +133,7 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 
 | Flag | Effect | Marks |
 |---|---|---|
-| isUseAllFeatures | All-features tunnelling transport, tunneled payload offsets, 19-byte watch name | [DEC] |
+| isUseAllFeatures | All-features tunnelling transport, tunnelled payload offsets, 19-byte watch name | [DEC] |
 | isEnableAlmSetting | Alarm settings access | [DEC] |
 | isUseAirDataAllFile | Full AirData file set, bit 0x08 cleared in BLE_SETTINGS byte 4 | [DEC] |
 | isUseBleFirmAirData | BLE firmware update channel | [DEC] |
