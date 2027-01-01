@@ -48,30 +48,26 @@ Additional services used during the session:
 | Casio immediate alert service | 26eb0005-b012-49a8-b1f8-394fb2032b0f | Find-me alert from watch, class 0x0A | [DEC] |
 | Tx power service | 00001804-0000-1000-8000-00805f9b34fb | Tx power level read during wait loop | [DEC] |
 
-## Feature class table
+## Feature and opcode table
 
-Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify.
+Dir uses R for read, W for write and N for notify.
 
 ### Time and settings
 
-| ID | Name | Dir | Payload layout | Marks |
+| ID | Name | Dir | Notes | Marks |
 |---|---|---|---|---|
-| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (0 = none, 1 = manual, 4 = timezone change, 8 = DST) | [DEC] |
-| 0x11 | SETTING_FOR_BLE | R/W | 14 bytes on this family. Alert bitfields at 0 to 2, value at 3, availability 2 at 4, connection interval u16le at 5, slave latency u16le at 7, termination at 9, availability at 10, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
-| 0x13 | SETTING_FOR_BASIC | R/W | Flags at 0 (0x01 = 24-hour display, 0x02 = button tone, 0x04 = auto light, 0x10 = power saving, 0x20 = beep, 0x40 = vibration), light duration at 1 (3 or 6 seconds), second city code u16le at 7, DST offset at 9, time zone at 10 | [DEC] |
-| 0x15 | SETTING_FOR_ALM_1 | R/W | One 4-byte alarm record: flags, 0x40, hour, minute. Flags: 0x40 = daily, 0x20 = one-time | [DEC] |
+| 0x09 | CURRENT_TIME | W | | [DEC] |
+| 0x11 | SETTING_FOR_BLE | R/W | | [DEC] |
+| 0x13 | SETTING_FOR_BASIC | R/W | | [DEC] |
+| 0x15 | SETTING_FOR_ALM_1 | R/W | | [DEC] |
 | 0x18 | SETTING_FOR_TMR | R/W | Countdown timer setting. Layout not recovered | [DEC][?] |
-
-On connect, the client rewrites SETTING_FOR_BLE bytes 0 to 2 with the value 10, byte 3 with 6, and clears bit 0x04 in byte 4. A Qualcomm-specific variant writes 15 instead of 10. The rewrite runs on this family because the part-time-link-and-always-connect flag is disabled. [DEC]
-
-Invalid auto-reconnect hour or minute values (0xFF or 0xFE) get replaced with the default 00:30. The default hour is 0 and the default minute is 30 on this family, because the legacy-default flag is disabled. [DEC]
 
 ### World time and DST
 
-| ID | Name | Dir | Payload layout | Marks |
+| ID | Name | Dir | Notes | Marks |
 |---|---|---|---|---|
-| 0x1D | DST_WATCH_STATE | R/W | 14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic full, 0x04 = automatic replace. City value 0xFFFF marks an empty slot | [DEC] |
-| 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5 | [DEC] |
+| 0x1D | DST_WATCH_STATE | R/W | | [DEC] |
+| 0x1E | DST_SETTING | R/W | | [DEC] |
 | 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | Location and radio data. Layout not recovered | [DEC][?] |
 | 0x1F | CITY_NAME | R/W | Not used in this family. The city-name access flag is disabled | [DEC] |
 
@@ -81,20 +77,20 @@ The HT-DST-watch-state flag is enabled for all five models, which selects a vari
 
 ### Identity and status
 
-| ID | Name | Dir | Payload layout | Marks |
+| ID | Name | Dir | Notes | Marks |
 |---|---|---|---|---|
-| 0x10 | BLE_FEATURES | R | Bytes 0 to 5 hold the watch MAC address in reverse order. Byte 7 holds the connection kind | [DEC] |
-| 0x20 | VERSION_INFORMATION | R | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
-| 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier | [DEC] |
-| 0x23 | WATCH_NAME | R/W | Up to 19 bytes, UTF-8, zero-padded | [DEC] |
-| 0x26 | MODULE_ID | R | Module identifier as a hex string | [DEC] |
-| 0x28 | WATCH_CONDITION | R/N | Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3 (value 1), MTU u16le at 4, log-data status at 6 (1 or 2 means data waiting), modified flags at 7 (bit 0 = Bluetooth settings, bit 1 = home city DST, bit 2 = status change not permitted), lifelog status at 8 | [DEC] |
+| 0x10 | BLE_FEATURES | R | | [DEC] |
+| 0x20 | VERSION_INFORMATION | R | | [DEC] |
+| 0x22 | APP_INFO | R/W | | [DEC] |
+| 0x23 | WATCH_NAME | R/W | | [DEC] |
+| 0x26 | MODULE_ID | R | | [DEC] |
+| 0x28 | WATCH_CONDITION | R/N | | [DEC] |
 
 ### Features this family does not use
 
 The capability flags gate out the notification manager, call and SMS alerts, heart rate, reminders, the user-profile feature, city-name access, tide data, exercise profile, stopwatch target time, program timer, and mode customisation. [DEC]
 
-## Connection sequence
+## Connect sequence
 
 The handler runs a message-driven state machine split into a shared first half and a family-specific second half. [DEC]
 
@@ -137,6 +133,10 @@ Kind 128 skips the name write and enters the AirData update directly. [DEC]
 9. Write the DST watch state values back. [DEC]
 10. Write CURRENT_TIME, class 0x09. Kinds 3 and 4 use a variant that does not wait for the write response. [DEC]
 11. Kinds 3 and 4 end with a success-and-disconnect cause. Other kinds wait 1000 ms and then finish the session. [DEC]
+
+## Connection kinds
+
+The connection kind is payload byte 7 of BLE_FEATURES, class 0x10, read early in every connection. [DEC]
 
 ### Branch behaviour by connection kind
 
@@ -245,6 +245,62 @@ The serial-number flag is the only capability flag that splits the family. MRG-B
 
 All five models match the family 35 index comparison in every value method, so the values are uniform across the family. [DEC]
 
+## Payload layouts
+
+Payload offsets exclude the class byte.
+
+### Current time (class 0x09, write)
+
+10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (0 = none, 1 = manual, 4 = timezone change, 8 = DST) [DEC]
+
+### BLE settings (class 0x11, read and write)
+
+14 bytes on this family. Alert bitfields at 0 to 2, value at 3, availability 2 at 4, connection interval u16le at 5, slave latency u16le at 7, termination at 9, availability at 10, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 [DEC]
+
+On connect, the client rewrites SETTING_FOR_BLE bytes 0 to 2 with the value 10, byte 3 with 6, and clears bit 0x04 in byte 4. A Qualcomm-specific variant writes 15 instead of 10. The rewrite runs on this family because the part-time-link-and-always-connect flag is disabled. [DEC]
+
+Invalid auto-reconnect hour or minute values (0xFF or 0xFE) get replaced with the default 00:30. The default hour is 0 and the default minute is 30 on this family, because the legacy-default flag is disabled. [DEC]
+
+### Basic settings (class 0x13, read and write)
+
+Flags at 0 (0x01 = 24-hour display, 0x02 = button tone, 0x04 = auto light, 0x10 = power saving, 0x20 = beep, 0x40 = vibration), light duration at 1 (3 or 6 seconds), second city code u16le at 7, DST offset at 9, time zone at 10 [DEC]
+
+### Alarm 1 (class 0x15, read and write)
+
+One 4-byte alarm record: flags, 0x40, hour, minute. Flags: 0x40 = daily, 0x20 = one-time [DEC]
+
+### DST watch state (class 0x1D, read and write)
+
+14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic full, 0x04 = automatic replace. City value 0xFFFF marks an empty slot [DEC]
+
+### DST setting (class 0x1E, read and write)
+
+6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5 [DEC]
+
+### BLE features (class 0x10, read)
+
+Bytes 0 to 5 hold the watch MAC address in reverse order. Byte 7 holds the connection kind [DEC]
+
+### Version information (class 0x20, read)
+
+DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 [DEC]
+
+### App info (class 0x22, read and write)
+
+11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier [DEC]
+
+### Watch name (class 0x23, read and write)
+
+Up to 19 bytes, UTF-8, zero-padded [DEC]
+
+### Module ID (class 0x26, read)
+
+Module identifier as a hex string [DEC]
+
+### Watch condition (class 0x28, read and notify)
+
+Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3 (value 1), MTU u16le at 4, log-data status at 6 (1 or 2 means data waiting), modified flags at 7 (bit 0 = Bluetooth settings, bit 1 = home city DST, bit 2 = status change not permitted), lifelog status at 8 [DEC]
+
 ## Bulk transfers
 
 Bulk data moves through the DATA_REQUEST_SP control characteristic and the CONVOY data characteristic. [DEC]
@@ -271,7 +327,7 @@ The timeout behaviour depends on the kind and the reset-analytics flag. A new co
 
 No exercise, lifelog, dive or operation-log receive runs on connect for this family. Every log-receive-on-connect flag is disabled. [DEC]
 
-## Bond flow
+## Bond behaviour
 
 SMP pairing is enabled for all five models. A new connect on an unbonded watch triggers the system bond flow before the APP_INFO write. A bonded watch skips the bond flow and continues at once. [DEC]
 
@@ -307,13 +363,13 @@ All other capability flags, payload layouts, handshake steps and transfer behavi
 
 ### [HW] confirmed by hardware captures
 
-No community hardware captures exist for any model in this family. The community projects at /tmp/trrrst-watch (F-B100W, family 32) and /tmp/dakk-protocol.md (GBD-200, family 22) cover sibling families that share the same transport design, but no capture exists for family 35.
+No community hardware captures exist for any model in this family. The community projects covering the F-B100W (family 32) and the GBD-200 (family 22) cover sibling families that share the same transport design, but no capture exists for family 35.
 
 ### [?] not recovered or unverified
 
 1. Payload layout for SETTING_FOR_TMR (class 0x18). The timer settings flag is enabled for all five models, but no layout is recovered. [?]
 2. Payload layout for LOCATION_AND_RADIO_INFORMATION (class 0x24). The feature is enabled and read before the DST write, but the format is not recovered. [?]
-3. Usage-statistics payload content for version 19. The expected size of 314 bytes is known from the decompiled data-type table, but the field layout inside the payload is parsed in non-Java code and is not recovered. [?]
+3. Usage-statistics payload content for version 19. The expected size of 314 bytes is known from the decompiled data-type table, but the field layout inside the payload is parsed in native code and is not recovered. [?]
 4. MODULE_ID payload value per model. Expected to read 5756, unconfirmed on hardware. [?]
 5. Whether kinds 6, 7, 8, 11 and 17 can occur on family 35 hardware. [?]
 6. Whether kinds 12, 13 and 14 can occur on family 35 hardware. The constants exist but the handler has no branch for them. [?]
