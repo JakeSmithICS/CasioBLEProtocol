@@ -204,7 +204,7 @@ Direction: read, write. Holds the basic watch preferences. The mandatory header 
 
 Bytes 2, 5 and 6 are not assigned in the decompiled artifacts. The second city block at bytes 7 to 10 applies to world time models, and whether family 32 uses that block is not confirmed. [?]
 
-[JAKE: add confirm BASIC value length and the meaning of bytes 2, 5, 6 on F-B100W]
+The BASIC value length and the meaning of bytes 2, 5, 6 on F-B100W are unconfirmed. [?]
 
 Present on every family that exposes the basic setting. [DEC]
 
@@ -244,7 +244,7 @@ Direction: read, write. Carries the countdown timer. Fifteen byte payload. [DEC]
 
 Bytes 3 to 5 and 7 to 14 are not assigned in the decompiled artifacts. [?]
 
-[JAKE: add confirm timer bytes 3 to 5 and 7 to 14 on F-B100W]
+Timer bytes 3 to 5 and 7 to 14 on F-B100W are unconfirmed. [?]
 
 The countdown timer capability flag does not list family 32, yet community hardware captures read and write this feature on F-B100W. Treat family 32 support as unverified against the official capability set. [DEC][HW][?]
 
@@ -302,7 +302,7 @@ Direction: read, write. Carries a city name selected by a unit byte sent after t
 
 Layout not determined in the decompiled artifacts. [?]
 
-[JAKE: add CITY_NAME byte layout]
+The CITY_NAME byte layout is undetermined. [?]
 
 Not enabled for family 32, the city name read and write capability flag does not list it. [DEC]
 
@@ -365,7 +365,7 @@ Direction: read, write. Carries the last known location and the radio time sourc
 
 Layout not determined in the decompiled artifacts. No-position reason codes exist: 1 cannot get location, 2 does not match the time zone library, 3 cannot access the time zone library. [DEC][?]
 
-[JAKE: add LOCATION_AND_RADIO_INFORMATION byte layout]
+The LOCATION_AND_RADIO_INFORMATION byte layout is undetermined. [?]
 
 Not enabled for family 32, the location and radio capability flag does not list it. [DEC]
 
@@ -379,7 +379,7 @@ Direction: read. Reports the Casio module number as an ASCII hex string. [DEC]
 
 Whether the value reports 3589 on F-B100W is not confirmed. [?]
 
-[JAKE: add confirm MODULE_ID value on F-B100W]
+The MODULE_ID value on F-B100W is unconfirmed. [?]
 
 Present on every family that exposes the watch features service. [DEC]
 
@@ -438,7 +438,7 @@ Direction: read, write. Carries the exercise profile. Ten byte payload. The deco
 | 7 | 2 | Weight, BCD, each byte XOR 0xFF | little endian |
 | 9 | 1 | Not determined [?] | n/a |
 
-[JAKE: add confirm EXERCISE byte 0 and byte 9 on F-B100W]
+EXERCISE byte 0 and byte 9 on F-B100W are unconfirmed. [?]
 
 Gated by the exercise setting capability. Enabled on families 13, 17, 26, 32, 33. Family 32 uses this feature instead of the user profile feature 0x45. [DEC]
 
@@ -520,13 +520,13 @@ Present on families with the managed time adjustment flow. [DEC]
 
 Direction: read, write. Carries the BLE connection parameter set. Layout not determined in the decompiled artifacts. [?]
 
-[JAKE: add CONNECTION_PARAMETER_MANAGER byte layout]
+The CONNECTION_PARAMETER_MANAGER byte layout is undetermined. [?]
 
 ### 0x3B ADVERTISE_PARAMETER_MANAGER
 
 Direction: read, write. Carries the BLE advertise parameter set. Layout not determined in the decompiled artifacts. [?]
 
-[JAKE: add ADVERTISE_PARAMETER_MANAGER byte layout]
+The ADVERTISE_PARAMETER_MANAGER byte layout is undetermined. [?]
 
 ### 0x3C SETTING_FOR_SCHEDULE_TIMER
 

@@ -206,5 +206,5 @@ Kinds 6 (STW reconnect), 7 (location indicator), 8 (mission log), 11 (find me no
 - The CRC-16 polynomial lives in the native library `libcrc_api.so`. It cannot be recovered from the Java artifacts [?].
 - The Google Analytics payload layout for VER_11 and VER_17 is not recovered from the Java artifacts. Parsing lives in code not present in the decompiled set [?].
 - SETTING_FOR_BASIC (feature `0x13`) and SETTING_FOR_ALM_1 (feature `0x15`) byte layouts are not recovered for this family [?].
-- [JAKE: add hardware captures for any family 29 model to verify payload layouts and the connection kind values each model emits]
-- [JAKE: add the CRC-16 polynomial from disassembly of libcrc_api.so or from captured test vectors]
+- Hardware captures for family 29 models are needed to verify payload layouts and the connection kind values each model emits. [?]
+- The CRC-16 polynomial is needed from disassembly of the native CRC library or from captured test vectors. [?]

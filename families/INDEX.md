@@ -1,15 +1,14 @@
-# Model → Family → Handler Index
+# Model to family to handler index
 
-Generated from the official CASIO WATCHES app decompiled sources:
+Derived from decompiled Casio software artifacts [DEC]: the device type enumeration
+(model and family identifiers) and the handler dispatch mapping. Not verified on
+hardware yet [?].
 
-- DeviceType enum: `com/casio/casiolib/util/CasioLibUtil.java` (lines 221–362) [APP]
-- Handler mapping: `com/casio/casiolib/ble/client/BleConfigurationHandlers.java` `createHandler()` (line 5540) [APP]
+Family index is the first constructor argument of the device type enumeration constant,
+the model and family identifier used in BLE communication. Contain-names are the BLE
+advertised name substrings used to identify the watch.
 
-**Family index** = first constructor arg of the DeviceType enum constant (the model/family
-identifier used in BLE communication). **Contain-names** = BLE advertised name substrings
-used by the app to identify the watch.
-
-Total models: **141** · Distinct handlers: **34** · Models with no handler: **1**
+Total models: 141. Distinct handlers: 34. Models with no handler: 1.
 
 | Handler | Family indices | Models (contain-names) | Protocol |
 |---|---|---|---|
@@ -47,12 +46,12 @@ Total models: **141** · Distinct handlers: **34** · Models with no handler: **
 | `QW5713Handler` | 31 | `GWG_B1000` ("GWG-B1000")<br>`PRW_B1000` ("PRW-B1000") | [qw5713/protocol.md](qw5713/protocol.md) |
 | `QW5736Handler` | 33 | `GA_B010` ("GA-B010") | [qw5736/protocol.md](qw5736/protocol.md) |
 | `QW5756Handler` | 35 | `GWR_B3000` ("GWR-B3000")<br>`EQW_B1000` ("EQW-B1000")<br>`OCW_P3000` ("OCW-P3000")<br>`GST_W1000` ("GST-W1000")<br>`MRG_B3000` ("MRG-B3000") | [qw5756/protocol.md](qw5756/protocol.md) |
-| ⚠️ **none** (falls to `default:` → `UnsupportedOperationException`) | 3 | `GMIX_GBA_400` ("GBA-400") | — |
+| None (no dispatch case, unsupported) | 3 | `GMIX_GBA_400` ("GBA-400") | [gmixgba400/protocol.md](gmixgba400/protocol.md) |
 
 ## Notes
 
-- [APP] All mappings derived from decompiled app code; not yet verified on hardware ([HW]).
-- ⚠️ No handler: `GMIX_GBA_400` — present in the DeviceType enum but absent from the createHandler() switch map; the app throws `UnsupportedOperationException` for these.
-- Cases 6/7/8 (`CASIO_EQB_500`, `CASIO_EQB_510`, `CASIO_ECB_500`) select the handler based on `ConnectType`: `NORMAL` → model-specific handler, otherwise → `CasioEqb500FindMeHandler`.
-- `QW5519Handler` takes a boolean constructor arg: `false` for case 13 (`EQB_501`), `true` for cases 14–16 (`EQB_800`, `EQB_900`, `GST_B100`).
-- Protocol doc slugs = lowercase handler name minus `Handler` suffix (e.g. `QW3552Handler` → `qw3552/`). Directories are created; `protocol.md` files are not yet written.
+- All mappings are derived from decompiled Casio software artifacts [DEC]. None are verified on hardware yet [?].
+- No handler: `GMIX_GBA_400` (GBA-400) is present in the device type enumeration but absent from the dispatch mapping, so no protocol map exists for it. See [gmixgba400/protocol.md](gmixgba400/protocol.md).
+- Cases 6, 7 and 8 (`CASIO_EQB_500`, `CASIO_EQB_510`, `CASIO_ECB_500`) select the handler based on `ConnectType`: `NORMAL` selects the model-specific handler, any other value selects `CasioEqb500FindMeHandler`.
+- `QW5519Handler` takes a boolean constructor argument: `false` for case 13 (`EQB_501`), `true` for cases 14 to 16 (`EQB_800`, `EQB_900`, `GST_B100`).
+- Protocol doc slugs are the lowercase handler name minus the `Handler` suffix, for example `QW3552Handler` gives `qw3552/`. The machine readable form is [index.json](index.json).
