@@ -1,10 +1,8 @@
-# QW3475 protocol family
-
-Family index 22 covers twelve Casio connected watch models that share one connection handler, named QW3475Handler in the repository model index [DEC]. All twelve models tunnel every feature through the all-features characteristics and also use the multiple-packed variant [DEC]. Feature message layout tables give payload offsets, which exclude the feature opcode. The message byte is the payload offset plus one. Bulk payload tables count from the first payload byte, since bulk data carries no opcode. Multi-byte integers are little-endian unless a table says otherwise.
-
-Verification marks: [HW] verified on real hardware, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified.
+# QW3475 family protocol map
 
 ## Scope
+
+Family index 22 covers twelve Casio connected watch models that share one connection handler, named QW3475Handler in the repository model index [DEC]. All twelve models tunnel every feature through the all-features characteristics and also use the multiple-packed variant [DEC].
 
 Twelve models map to family index 22 and handler QW3475Handler [DEC]:
 
@@ -23,9 +21,51 @@ Twelve models map to family index 22 and handler QW3475Handler [DEC]:
 | GBX_H5600 | GBX-H5600 | 86 |
 | GDG_B100 | GDG-B100 | 87 |
 
-The models split into two hardware generations. Seven models run the activity log receive flow for the QW3475 module generation with SOTB watchsoft. Five models (GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600) run the lifelog flow for the QW3515 module generation with STM watchsoft instead [DEC]. Community hardware captures exist for GBD-200 only, so [HW] marks in this document come from that model [HW].
+The models split into two hardware generations. Seven models run the activity log receive flow for the QW3475 module generation with SOTB watchsoft. Five models (GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600) run the lifelog flow for the QW3515 module generation with STM watchsoft instead [DEC].
 
-## Connection sequence
+## GATT services and characteristics
+
+No complete GATT service and characteristic table is recovered for this family [?]. The connect flow enables notifications on the all-features characteristic and the multiple all-features characteristic through CCC writes [DEC]. Bulk transfers use the DRSP characteristic 26eb0023 and the CONVOY characteristic 26eb0024 [DEC][HW].
+
+## Feature and opcode table
+
+Every feature this family reads or writes, with layouts from the decompiled artifacts. Layouts marked [HW] have community captures on GBD-200.
+
+| ID | Name | Direction | Layout source |
+|---|---|---|---|
+| `0x09` | CURRENT_TIME | write | [DEC][HW] |
+| `0x0A` | phone finder event | notify | [HW] |
+| `0x10` | BLE_FEATURES | read | [DEC][HW] |
+| `0x11` | BLE_SETTINGS | read, write | [DEC][HW] |
+| `0x13` | BASIC | read, write | [DEC][HW] |
+| `0x15` | ALM slot 1 | read, write | [DEC] |
+| `0x16` | ALM slots 2 to 5 | read, write | [DEC] |
+| `0x1D` | DST_WATCH_STATE | read, write | [DEC][HW] |
+| `0x1E` | DST_SETTING | read, write | [DEC][HW] |
+| `0x1F` | CITY_NAME | read, write | [DEC][HW] |
+| `0x20` | VERSION_INFO | read | [DEC][HW] |
+| `0x22` | APP_INFO | read, write | [DEC][HW] |
+| `0x23` | WATCH_NAME | read, write | [DEC][HW] |
+| `0x24` | LOCATION_AND_RADIO_INFORMATION | write | [DEC][HW] |
+| `0x25` | LEAP_SECOND_INFORMATION | write | [DEC] |
+| `0x26` | MODULE_ID | read | [DEC][HW] |
+| `0x28` | WATCH_COND | read, notify | [DEC][HW] |
+| `0x2A` | PROGRAM_TMR | read, write | [DEC][HW] |
+| `0x2E` | TIDE_DATA | read, write | [DEC] |
+| `0x2F` | SETTING_FOR_SENSOR | read, write | [DEC][HW] |
+| `0x39` | CURRENT_TIME_MANAGER | read | [DEC] |
+| `0x3A` | CONNECTION_PARAMETER_MANAGER | read, write | [DEC][HW] |
+| `0x3B` | ADVERTISE_PARAMETER_MANAGER | read, write | [DEC][HW] |
+| `0x3D` | NOTIFICATION_MANAGER | read, notify | [DEC][HW] |
+| `0x43` | TARGET_VALUE | read, write | [DEC][HW] |
+| `0x44` | TIMER_NAME | read, write | [DEC][HW] |
+| `0x45` | USER_PROFILE | read, write | [DEC][HW] |
+| `0x47` | SERVICE_DISCOVERY_MANAGER | notify | [DEC][HW] |
+| `0x48` | session event | notify | [HW] |
+| `0x4D` | REWRITE_STEP_COUNT_DATA | write | [DEC] |
+| `0x5A` | operation log event | notify | [HW] |
+
+## Connect sequence
 
 The handshake runs in two halves. The first half identifies the watch and reads the connection kind. The second half writes settings and the current time. The family handler overrides only the second half. The first half comes from the shared all-features base handler [DEC].
 
@@ -66,43 +106,131 @@ Kinds 0, 1, 5, 9 and 10 enter at step 1. Kind 128 enters at step 5. All other ki
 
 The GBD-200 capture shows a different interleaving inside step 5 and step 7: the DST read and echo appear before the GPS and profile writes [HW]. The exact ordering inside the AirData sequence is not fully determined [?].
 
-## Feature table
+## Connection kinds
 
-Every feature this family reads or writes, with layouts from the decompiled artifacts. Layouts marked [HW] have community captures on GBD-200.
+The kind byte sits at payload byte 7 of BLE_FEATURES `0x10` [DEC][HW]. The family handler and the shared base dispatch on it as follows [DEC]:
 
-| ID | Name | Direction | Layout source |
+| Kind | Name | What this family does |
+|---|---|---|
+| 0 | pairing | full second half from step 1 [DEC] |
+| 1 | reconnect | full second half from step 1 [DEC] |
+| 2 | find me | finish immediately with a find-me success, no settings written [DEC] |
+| 3 | automatic time | skip watch condition read, write time without waiting, disconnect [DEC] |
+| 4 | get time | same as kind 3 [DEC] |
+| 5 | return setting | full second half plus step count and tide data return [DEC] |
+| 6 | stopwatch reconnect | shared stopwatch task, not the family second half [DEC] |
+| 7 | location indicator | shared location indicator task [DEC] |
+| 8 | mission log | shared mission log task [DEC] |
+| 9 | pairing, not part-time | second half plus advertise and connection parameter writes [DEC] |
+| 10 | reconnect, not part-time | same as kind 9 [DEC] |
+| 11 | find me, not part-time | shared find-me task [DEC] |
+| 12 | get time, not part-time | second half from step 3, final watch condition read [DEC] |
+| 13 | auto connect, releasing sleep | current time manager update instead of leap second write [DEC] |
+| 14 | auto connect, link loss | same as kind 13 [DEC] |
+| 17 | fish log | shared fish log task [DEC] |
+| 128 | reconnect after BLE update | second half enters at the AirData step [DEC] |
+
+Kinds 6, 7, 8, 11 and 17 route to shared base tasks rather than the family second half [DEC]. No hardware capture confirms which of these kinds the twelve models emit [?].
+
+## Capability matrix
+
+Flags evaluated from the decompiled device type definitions for family index 22 [DEC]. Every flag below was evaluated per model. Mixed rows list the models explicitly.
+
+### Enabled on all twelve models
+
+| Capability | Flag meaning |
+|---|---|
+| Alarm setting, five alarms over two feature IDs | alarm read and write [DEC] |
+| Program timer and timer names | interval timer on `0x2A` and `0x44` [DEC][HW] |
+| Run mode face, custom alert, run measurement | features `0x3E`, `0x3F`, `0x40` [DEC] |
+| Notification method and notification manager | features `0x42`, `0x3D`, with language and text size [DEC] |
+| Target value and user profile | features `0x43`, `0x45` [DEC][HW] |
+| City name read and write | feature `0x1F` [DEC][HW] |
+| Sensor setting read and write | feature `0x2F` [DEC][HW] |
+| Location and radio information | feature `0x24` [DEC][HW] |
+| Basic setting read and write on update | feature `0x13` [DEC][HW] |
+| Part-time link with always-connect behaviour | connection model [DEC] |
+| Multiple-packed all-features mode | transport [DEC] |
+| All-features tunnelling | transport [DEC] |
+| Read connection interval from the watch | BLE_SETTINGS handling [DEC] |
+| Specific BLE setting value modification | BLE_SETTINGS handling [DEC] |
+| AirData all-file transfer | update sequence [DEC] |
+| SOTB watchsoft | firmware channel [DEC] |
+| Four time adjustments per day | auto time sync schedule [DEC] |
+| City list history of six entries | world time [DEC] |
+
+### Disabled on all twelve models
+
+| Capability | Consequence |
+|---|---|
+| Simple timer setting `0x18` | no countdown timer feature [DEC] |
+| Stopwatch target time | no target time feature [DEC] |
+| Exercise setting `0x2D` | no exercise profile feature [DEC] |
+| Reminder setting | no reminder feature [DEC] |
+| Mode customise, all three variants | no mode customise features [DEC] |
+| BT custom display | no custom display feature [DEC] |
+| Five-city and two-city world time variants | single world city model [DEC] |
+| City name three-letter code | full city names only [DEC] |
+| High accuracy location | standard location data [DEC] |
+| Schedule timer server | no schedule timer feature [DEC] |
+| High performance mode, short connection interval | default connection parameters [DEC] |
+| SMP pairing | no SMP bond at connect [DEC] |
+| Serial number read | no serial request [DEC] |
+| Legacy default auto-reconnect time | current schedule rules [DEC] |
+| Watchsoft update channel flag | SOTB and STM channels apply instead [DEC] |
+| HT DST watch state pairing | standard DST state handling [DEC] |
+| Extend connecting server | no extended connect mode [DEC] |
+
+### Mixed flags within the family
+
+| Flag | Models with the flag set |
+|---|---|
+| Tide data `0x2E` | GBX-100 only [DEC] |
+| Heart rate monitor `0x41` | GBD-H1000, GSR-H1000 [DEC] |
+| Marking navi point `0x46` | GBD-H1000, GSR-H1000, GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
+| Leap second `0x25` | all except GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
+| Map data | GBD-H1000, GSR-H1000, GBD-H2000, GPR-H1000 [DEC] |
+| Sony firm file | GBD-H1000, GSR-H1000, GBD-H2000, GPR-H1000 [DEC] |
+| Casio firm file | GBD-H1000, GSR-H1000 [DEC] |
+| BLE firmware AirData, Dialog folder `14531-03-3475` | GBD-H1000, GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
+| Nordic BLE firmware AirData | GSR-H1000, GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
+| Swim firm AirData, vendor bosch | GBD-H2000, GPR-H1000 [DEC] |
+| STM watchsoft | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
+| Create bond at connect | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
+| Pairing instead of link loss alert | GBD-H1000, GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
+| Primary battery | GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
+| Battery level M1 = 6 | GBD-H1000, GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
+| Battery level M1 = 4 | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
+| Battery level M1 = 255 | GSR-H1000 [DEC] |
+| Check battery before update | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
+| Check watchsoft not erased before update | GSR-H1000 only [DEC] |
+| Update BLE firmware before watchsoft | all except GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
+| Pending notification during lifelog | GBD-H2000, GPR-H1000 [DEC] |
+| Clear current watch notification list | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
+| Nothing to rewrite on update ROM | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
+
+### AirData server identifiers
+
+| Model | Watchsoft model number | Map model number | GPS LSI name |
 |---|---|---|---|
-| `0x09` | CURRENT_TIME | write | [DEC][HW] |
-| `0x0A` | phone finder event | notify | [HW] |
-| `0x10` | BLE_FEATURES | read | [DEC][HW] |
-| `0x11` | BLE_SETTINGS | read, write | [DEC][HW] |
-| `0x13` | BASIC | read, write | [DEC][HW] |
-| `0x15` | ALM slot 1 | read, write | [DEC] |
-| `0x16` | ALM slots 2 to 5 | read, write | [DEC] |
-| `0x1D` | DST_WATCH_STATE | read, write | [DEC][HW] |
-| `0x1E` | DST_SETTING | read, write | [DEC][HW] |
-| `0x1F` | CITY_NAME | read, write | [DEC][HW] |
-| `0x20` | VERSION_INFO | read | [DEC][HW] |
-| `0x22` | APP_INFO | read, write | [DEC][HW] |
-| `0x23` | WATCH_NAME | read, write | [DEC][HW] |
-| `0x24` | LOCATION_AND_RADIO_INFORMATION | write | [DEC][HW] |
-| `0x25` | LEAP_SECOND_INFORMATION | write | [DEC] |
-| `0x26` | MODULE_ID | read | [DEC][HW] |
-| `0x28` | WATCH_COND | read, notify | [DEC][HW] |
-| `0x2A` | PROGRAM_TMR | read, write | [DEC][HW] |
-| `0x2E` | TIDE_DATA | read, write | [DEC] |
-| `0x2F` | SETTING_FOR_SENSOR | read, write | [DEC][HW] |
-| `0x39` | CURRENT_TIME_MANAGER | read | [DEC] |
-| `0x3A` | CONNECTION_PARAMETER_MANAGER | read, write | [DEC][HW] |
-| `0x3B` | ADVERTISE_PARAMETER_MANAGER | read, write | [DEC][HW] |
-| `0x3D` | NOTIFICATION_MANAGER | read, notify | [DEC][HW] |
-| `0x43` | TARGET_VALUE | read, write | [DEC][HW] |
-| `0x44` | TIMER_NAME | read, write | [DEC][HW] |
-| `0x45` | USER_PROFILE | read, write | [DEC][HW] |
-| `0x47` | SERVICE_DISCOVERY_MANAGER | notify | [DEC][HW] |
-| `0x48` | session event | notify | [HW] |
-| `0x4D` | REWRITE_STEP_COUNT_DATA | write | [DEC] |
-| `0x5A` | operation log event | notify | [HW] |
+| GBD-H1000 | 3475 or 3475A [DEC] | 3475 [DEC] | 5603f [DEC] |
+| GSR-H1000 | 3491 or 3491A [DEC] | 3491 [DEC] | 5603f [DEC] |
+| GBD-100 | 3481 or 3481A [DEC] | none [DEC] | none [DEC] |
+| GBX-100 | 3482 or 3482A [DEC] | none [DEC] | none [DEC] |
+| GBD-200 | 3506 [DEC] | none [DEC] | none [DEC] |
+| GBD-H2000 | 3515 [DEC] | 3515 [DEC] | 5610f [DEC] |
+| DW-H5600 | 3516 [DEC] | none [DEC] | none [DEC] |
+| GM-H5600 | 3516 [DEC] | none [DEC] | none [DEC] |
+| GPR-H1000 | 3554 [DEC] | 3554 [DEC] | 5610f [DEC] |
+| GBD-300 | 3568 [DEC] | none [DEC] | none [DEC] |
+| GBX-H5600 | 3586 [DEC] | none [DEC] | none [DEC] |
+| GDG-B100 | 3587 [DEC] | none [DEC] | none [DEC] |
+
+The DST and city data model number is 5501 for all twelve models [DEC]. The BLE firmware folder is `14531-03-3475` with file identity `03` [DEC]. The generic watchsoft model number lookup returns no value for every family 22 model, so the SOTB table above is the operative one [DEC].
+
+## Payload layouts
+
+Feature message layout tables give payload offsets, which exclude the feature opcode. The message byte is the payload offset plus one. Bulk payload tables count from the first payload byte, since bulk data carries no opcode. Multi-byte integers are little-endian unless a table says otherwise.
 
 ### CURRENT_TIME `0x09` write payload
 
@@ -209,102 +337,6 @@ Written during the second half on models with leap second support: current leap 
 
 Written when a settings return is pending and the model flag allows it. The payload derives from the day shift between watch time and phone time [DEC]. GBD-H1000, GBD-100, GBX-100, GBD-200, GBD-300 and GDG-B100 carry the flag. The other six models do not [DEC].
 
-## Capability matrix
-
-Flags evaluated from the decompiled device type definitions for family index 22 [DEC]. Every flag below was evaluated per model. Mixed rows list the models explicitly.
-
-### Enabled on all twelve models
-
-| Capability | Flag meaning |
-|---|---|
-| Alarm setting, five alarms over two feature IDs | alarm read and write [DEC] |
-| Program timer and timer names | interval timer on `0x2A` and `0x44` [DEC][HW] |
-| Run mode face, custom alert, run measurement | features `0x3E`, `0x3F`, `0x40` [DEC] |
-| Notification method and notification manager | features `0x42`, `0x3D`, with language and text size [DEC] |
-| Target value and user profile | features `0x43`, `0x45` [DEC][HW] |
-| City name read and write | feature `0x1F` [DEC][HW] |
-| Sensor setting read and write | feature `0x2F` [DEC][HW] |
-| Location and radio information | feature `0x24` [DEC][HW] |
-| Basic setting read and write on update | feature `0x13` [DEC][HW] |
-| Part-time link with always-connect behaviour | connection model [DEC] |
-| Multiple-packed all-features mode | transport [DEC] |
-| All-features tunnelling | transport [DEC] |
-| Read connection interval from the watch | BLE_SETTINGS handling [DEC] |
-| Specific BLE setting value modification | BLE_SETTINGS handling [DEC] |
-| AirData all-file transfer | update sequence [DEC] |
-| SOTB watchsoft | firmware channel [DEC] |
-| Four time adjustments per day | auto time sync schedule [DEC] |
-| City list history of six entries | world time [DEC] |
-
-### Disabled on all twelve models
-
-| Capability | Consequence |
-|---|---|
-| Simple timer setting `0x18` | no countdown timer feature [DEC] |
-| Stopwatch target time | no target time feature [DEC] |
-| Exercise setting `0x2D` | no exercise profile feature [DEC] |
-| Reminder setting | no reminder feature [DEC] |
-| Mode customise, all three variants | no mode customise features [DEC] |
-| BT custom display | no custom display feature [DEC] |
-| Five-city and two-city world time variants | single world city model [DEC] |
-| City name three-letter code | full city names only [DEC] |
-| High accuracy location | standard location data [DEC] |
-| Schedule timer server | no schedule timer feature [DEC] |
-| High performance mode, short connection interval | default connection parameters [DEC] |
-| SMP pairing | no SMP bond at connect [DEC] |
-| Serial number read | no serial request [DEC] |
-| Legacy default auto-reconnect time | current schedule rules [DEC] |
-| Watchsoft update channel flag | SOTB and STM channels apply instead [DEC] |
-| HT DST watch state pairing | standard DST state handling [DEC] |
-| Extend connecting server | no extended connect mode [DEC] |
-
-### Mixed flags within the family
-
-| Flag | Models with the flag set |
-|---|---|
-| Tide data `0x2E` | GBX-100 only [DEC] |
-| Heart rate monitor `0x41` | GBD-H1000, GSR-H1000 [DEC] |
-| Marking navi point `0x46` | GBD-H1000, GSR-H1000, GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
-| Leap second `0x25` | all except GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
-| Map data | GBD-H1000, GSR-H1000, GBD-H2000, GPR-H1000 [DEC] |
-| Sony firm file | GBD-H1000, GSR-H1000, GBD-H2000, GPR-H1000 [DEC] |
-| Casio firm file | GBD-H1000, GSR-H1000 [DEC] |
-| BLE firmware AirData, Dialog folder `14531-03-3475` | GBD-H1000, GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
-| Nordic BLE firmware AirData | GSR-H1000, GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
-| Swim firm AirData, vendor bosch | GBD-H2000, GPR-H1000 [DEC] |
-| STM watchsoft | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
-| Create bond at connect | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
-| Pairing instead of link loss alert | GBD-H1000, GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
-| Primary battery | GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
-| Battery level M1 = 6 | GBD-H1000, GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100 [DEC] |
-| Battery level M1 = 4 | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
-| Battery level M1 = 255 | GSR-H1000 [DEC] |
-| Check battery before update | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
-| Check watchsoft not erased before update | GSR-H1000 only [DEC] |
-| Update BLE firmware before watchsoft | all except GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
-| Pending notification during lifelog | GBD-H2000, GPR-H1000 [DEC] |
-| Clear current watch notification list | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
-| Nothing to rewrite on update ROM | GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 [DEC] |
-
-### AirData server identifiers
-
-| Model | Watchsoft model number | Map model number | GPS LSI name |
-|---|---|---|---|
-| GBD-H1000 | 3475 or 3475A [DEC] | 3475 [DEC] | 5603f [DEC] |
-| GSR-H1000 | 3491 or 3491A [DEC] | 3491 [DEC] | 5603f [DEC] |
-| GBD-100 | 3481 or 3481A [DEC] | none [DEC] | none [DEC] |
-| GBX-100 | 3482 or 3482A [DEC] | none [DEC] | none [DEC] |
-| GBD-200 | 3506 [DEC] | none [DEC] | none [DEC] |
-| GBD-H2000 | 3515 [DEC] | 3515 [DEC] | 5610f [DEC] |
-| DW-H5600 | 3516 [DEC] | none [DEC] | none [DEC] |
-| GM-H5600 | 3516 [DEC] | none [DEC] | none [DEC] |
-| GPR-H1000 | 3554 [DEC] | 3554 [DEC] | 5610f [DEC] |
-| GBD-300 | 3568 [DEC] | none [DEC] | none [DEC] |
-| GBX-H5600 | 3586 [DEC] | none [DEC] | none [DEC] |
-| GDG-B100 | 3587 [DEC] | none [DEC] | none [DEC] |
-
-The DST and city data model number is 5501 for all twelve models [DEC]. The BLE firmware folder is `14531-03-3475` with file identity `03` [DEC]. The generic watchsoft model number lookup returns no value for every family 22 model, so the SOTB table above is the operative one [DEC].
-
 ## Bulk transfers
 
 Bulk data moves over two characteristics: DRSP `26eb0023` for control and CONVOY `26eb0024` for payload [DEC][HW].
@@ -322,7 +354,7 @@ Command bytes used by this family: `0x00` start transaction, `0x03` abort, `0x04
 
 ### CONVOY block encoding
 
-Payload arrives in blocks of 256 or 512 bytes plus two CRC bytes, low byte then high byte [DEC]. The CRC-16 runs over the encoded block bytes through a native library, so the polynomial is not visible in the decompiled Java [DEC][?]. After the CRC check passes, every payload byte is XORed with `0xFF` to decode [DEC][HW]. Two consecutive CRC mismatches abort the transfer. The first mismatch triggers a sector restart or an abort depending on the mode [DEC].
+Payload arrives in blocks of 256 or 512 bytes plus two CRC bytes, low byte then high byte [DEC]. The CRC-16 runs over the encoded block bytes through a native library, so the polynomial is not visible in the decompiled artifacts [DEC][?]. After the CRC check passes, every payload byte is XORed with `0xFF` to decode [DEC][HW]. Two consecutive CRC mismatches abort the transfer. The first mismatch triggers a sector restart or an abort depending on the mode [DEC].
 
 CONVOY control packets carry a kind byte at offset 0: `0x00` start state, `0x01` air data information, `0x02` current parameter, `0x03` fail reason, `0x04` connection parameter, `0x05` air data, `0x06` current parameter 2, `0x07` log status manager [DEC]. Start state reasons: 1 low battery, 2 low temperature, 3 flash not erased, 4 busy, 7 in preparation [DEC].
 
@@ -396,35 +428,24 @@ The session summary layout from the GBD-200 capture, offsets count from the firs
 
 Each lap record in the meta block is 19 bytes: distance float32 at 0 to 3, elapsed minutes and seconds at 5 to 6, lap duration at 8 to 9, average pace at 10 to 11, calories at 12, cadence at 16, end marker at 18 [HW].
 
-## Connection kinds
+## Bond behaviour
 
-The kind byte sits at payload byte 7 of BLE_FEATURES `0x10` [DEC][HW]. The family handler and the shared base dispatch on it as follows [DEC]:
+The SMP pairing flag is false for all twelve models, so the connect flow skips bond creation and writes APP_INFO directly [DEC]. Five models (GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600) set a separate create-bond flag that acts in the connection client layer [DEC][?]. Six models (GBD-H1000, GBD-100, GBX-100, GBD-200, GBD-300, GDG-B100) set the pairing-instead-of-link-loss-alert flag [DEC].
 
-| Kind | Name | What this family does |
-|---|---|---|
-| 0 | pairing | full second half from step 1 [DEC] |
-| 1 | reconnect | full second half from step 1 [DEC] |
-| 2 | find me | finish immediately with a find-me success, no settings written [DEC] |
-| 3 | automatic time | skip watch condition read, write time without waiting, disconnect [DEC] |
-| 4 | get time | same as kind 3 [DEC] |
-| 5 | return setting | full second half plus step count and tide data return [DEC] |
-| 6 | stopwatch reconnect | shared stopwatch task, not the family second half [DEC] |
-| 7 | location indicator | shared location indicator task [DEC] |
-| 8 | mission log | shared mission log task [DEC] |
-| 9 | pairing, not part-time | second half plus advertise and connection parameter writes [DEC] |
-| 10 | reconnect, not part-time | same as kind 9 [DEC] |
-| 11 | find me, not part-time | shared find-me task [DEC] |
-| 12 | get time, not part-time | second half from step 3, final watch condition read [DEC] |
-| 13 | auto connect, releasing sleep | current time manager update instead of leap second write [DEC] |
-| 14 | auto connect, link loss | same as kind 13 [DEC] |
-| 17 | fish log | shared fish log task [DEC] |
-| 128 | reconnect after BLE update | second half enters at the AirData step [DEC] |
+## Differences between models
 
-Kinds 6, 7, 8, 11 and 17 route to shared base tasks rather than the family second half [DEC]. No hardware capture confirms which of these kinds the twelve models emit [?].
+The family splits into two generations. GBD-H2000, DW-H5600, GM-H5600, GPR-H1000 and GBX-H5600 run the QW3515 module lifelog path with STM watchsoft, create bonds at connect, and skip the activity log receive flow [DEC]. The other seven models run the activity log receive flow with SOTB watchsoft [DEC].
 
-## Quirks and open questions
+The mixed-flags table in the capability matrix lists every capability flag that differs between models, and the AirData server identifiers table lists the per-model update-server values.
 
-- The family splits into two generations. GBD-H2000, DW-H5600, GM-H5600, GPR-H1000 and GBX-H5600 run the QW3515 module lifelog path with STM watchsoft, create bonds at connect, and skip the activity log receive flow [DEC]. The other seven models run the activity log receive flow with SOTB watchsoft [DEC].
+## Verification status
+
+Verification marks: [HW] verified on real hardware, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified.
+
+Community hardware captures exist for GBD-200 only, so [HW] marks in this document come from that model [HW].
+
+### Quirks and open questions
+
 - APP_INFO is written once at pairing and only read afterwards. A GBD-200 capture shows that rewriting it with a foreign token stops the watch sending `0x48` session events [HW].
 - The watch sends `0x3D 01` about three seconds after `0x47 01` on every connection and again on main menu entry, resetting its bulk transfer state. The phone recovers by toggling the DRSP and CONVOY CCCs and running a steps fetch warm-up [HW].
 - The day-of-week encoding conflicts between sources: the decompiled write path uses Monday 1 to Sunday 7, the GBD-200 capture reads Sunday 0 to Saturday 6 [DEC][HW][?].
