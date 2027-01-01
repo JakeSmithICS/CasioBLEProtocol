@@ -21,7 +21,7 @@ The advertised name carries the prefix "CASIO " before the contain-name, for exa
 
 This family sets the always-connect flag. The always-connect flag sets this family apart from the part-time link families in this set. [DEC]
 
-## Connection sequence
+## GATT services and characteristics
 
 All feature access tunnels through two characteristics on the primary service 26eb000d-b012-49a8-b1f8-394fb2032b0f. [DEC]
 
@@ -37,62 +37,7 @@ All feature access tunnels through two characteristics on the primary service 26
 
 The tunnelling rules, error format, timeouts and CCC descriptor usage match the shared transport document. This family enables the multiple-packed variant of the tunnelling. [DEC]
 
-### New connection
-
-The handler runs a message-driven state machine. Each step lists the action, the payload bytes and the marks. [DEC]
-
-1. Enable ALL_FEAT notifications through descriptor 00002902-0000-1000-8000-00805f9b34fb, value 01 00. [DEC]
-2. Enable the multiple-packed channel through its own CCC descriptor. This family enables that flag, so the write takes place. [DEC]
-3. Read WATCH_NAME: write 23 to ALL_REQ. [DEC]
-4. Read BLE_FEATURES: write 10 to ALL_REQ. Payload byte 7 holds the connection kind. [DEC]
-5. New connections accept kinds 0, 1, 9 and 10. Any other kind aborts with a kind mismatch. [DEC]
-6. The family does not set the SMP pairing flag. The pairing-instead-of-link-loss-alert flag is set, which selects a pairing flow in place of the link loss alert on first connect. [DEC]
-7. Write APP_INFO: message 22 followed by 10 identifier bytes and one OS byte with value 02. [DEC]
-8. Read BLE_SETTINGS (write 11 to ALL_REQ), modify the 14-byte payload, write the message back. [DEC]
-9. For kinds 9 and 10, read the advertise parameter manager (feature 0x3B) and the connection parameter manager (feature 0x3A), then write both back. Other kinds read MODULE_ID directly. [DEC]
-10. Read MODULE_ID: write 26 to ALL_REQ. The payload holds the module identifier as a hex string. [DEC]
-11. Read WATCH_COND: write 28 to ALL_REQ. Kinds 3 and 4 skip this read on the first pass and read it after the time write instead. [DEC]
-12. Receive the usage-statistics transfer on DRSP category 0x05. A reset-pending flag finishes with commit. Kinds 9 and 10 finish with abort and the force flag set. Kinds 13 and 14 finish with abort and the force flag clear. Other kinds skip the transfer. [DEC]
-13. Run the AirData sequence against bundled DST and firmware data. [DEC]
-14. For kinds 13 and 14, write the time through the current time manager (feature 0x39) instead of the DST read. Other kinds read DST_WATCH_STATE, using the packed reader when multiple mode is active. [DEC]
-15. Read DST_SETTING (write 1e) twice, write all values back unchanged. [DEC]
-16. Write CURRENT_TIME: message 09 followed by the 10-byte time payload with reason byte 01. Kinds 3 and 4 use the no-wait-response variant. [DEC]
-17. Kinds 9, 10 and 12 read WATCH_COND a second time after the time write. [DEC]
-18. Kinds 3 and 4, and sessions flagged for disconnect-on-time-write, finish with a success-and-disconnect result. Other kinds finish the session. [DEC]
-
-### Reconnection
-
-A registered watch takes a shorter first half before the shared second half. [DEC]
-
-1. Enable ALL_FEAT notifications as above. [DEC]
-2. Read APP_INFO (write 22 to ALL_REQ) and compare the identifier against the stored value. A mismatch deletes the watch record and aborts. [DEC]
-3. Read BLE_FEATURES for the connection kind. [DEC]
-4. Run the AirData watch-setting write. A pending setting change flags a return-setting update. [DEC]
-5. Write WATCH_NAME back with the stored name. [DEC]
-6. Enter the shared second half at step 8 of the new connection sequence. [DEC]
-
-Kind 128 skips the name write and enters the AirData update directly. [DEC]
-
-### Branch behaviour by connection kind
-
-| Kind | Meaning | New connect | Second half entry | Session end | Marks |
-|---|---|---|---|---|---|
-| 0 | Pairing | accepted | BLE_SETTINGS read and write | finish | [DEC] |
-| 1 | Reconnect | accepted | BLE_SETTINGS read and write | finish | [DEC] |
-| 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
-| 3 | Automatic time | rejected | MODULE_ID read, settings skipped | disconnect after time write | [DEC] |
-| 4 | Get time | rejected | MODULE_ID read, settings skipped | disconnect after time write | [DEC] |
-| 5 | Return setting | rejected | BLE_SETTINGS read and write | finish | [DEC] |
-| 9 | Pairing, always-connect | accepted | advertise and connection parameter managers | finish | [DEC] |
-| 10 | Reconnect, always-connect | accepted | advertise and connection parameter managers | finish | [DEC] |
-| 12 | Get time, always-connect | rejected | post-settings entry | re-reads watch condition | [DEC] |
-| 13 | Auto connect, releasing sleep | rejected | current time manager write | finish | [DEC] |
-| 14 | Auto connect, link loss | rejected | current time manager write | finish | [DEC] |
-| 128 | Reconnect after BLE update | rejected | AirData write directly | finish | [DEC] |
-
-This family is an always-connect family. Kinds 9, 10, 12, 13 and 14 are the expected kinds on hardware rather than edge cases. [DEC][?]
-
-## Feature table
+## Feature and opcode table
 
 Payload offsets exclude the opcode byte. Dir uses R for read, W for write and N for notify. Layouts come from the shared feature catalogue except where this family differs. [DEC]
 
@@ -151,6 +96,87 @@ This family enables the notification manager and the sensor setting, which sets 
 ### Features this family does not use
 
 The capability flags gate out the countdown timer setting, heart rate, GPS map data, reminders, tide data, swim data, the exercise-profile feature 0x2D, stopwatch target time, mode customisation and city-name three-letter codes. [DEC] The location and radio information feature 0x24 is also disabled for this family. [DEC]
+
+## Connect sequence
+
+### New connection
+
+The handler runs a message-driven state machine. Each step lists the action, the payload bytes and the marks. [DEC]
+
+1. Enable ALL_FEAT notifications through descriptor 00002902-0000-1000-8000-00805f9b34fb, value 01 00. [DEC]
+2. Enable the multiple-packed channel through its own CCC descriptor. This family enables that flag, so the write takes place. [DEC]
+3. Read WATCH_NAME: write 23 to ALL_REQ. [DEC]
+4. Read BLE_FEATURES: write 10 to ALL_REQ. Payload byte 7 holds the connection kind. [DEC]
+5. New connections accept kinds 0, 1, 9 and 10. Any other kind aborts with a kind mismatch. [DEC]
+6. The family does not set the SMP pairing flag. The pairing-instead-of-link-loss-alert flag is set, which selects a pairing flow in place of the link loss alert on first connect. [DEC]
+7. Write APP_INFO: message 22 followed by 10 identifier bytes and one OS byte with value 02. [DEC]
+8. Read BLE_SETTINGS (write 11 to ALL_REQ), modify the 14-byte payload, write the message back. [DEC]
+9. For kinds 9 and 10, read the advertise parameter manager (feature 0x3B) and the connection parameter manager (feature 0x3A), then write both back. Other kinds read MODULE_ID directly. [DEC]
+10. Read MODULE_ID: write 26 to ALL_REQ. The payload holds the module identifier as a hex string. [DEC]
+11. Read WATCH_COND: write 28 to ALL_REQ. Kinds 3 and 4 skip this read on the first pass and read it after the time write instead. [DEC]
+12. Receive the usage-statistics transfer on DRSP category 0x05. A reset-pending flag finishes with commit. Kinds 9 and 10 finish with abort and the force flag set. Kinds 13 and 14 finish with abort and the force flag clear. Other kinds skip the transfer. [DEC]
+13. Run the AirData sequence against bundled DST and firmware data. [DEC]
+14. For kinds 13 and 14, write the time through the current time manager (feature 0x39) instead of the DST read. Other kinds read DST_WATCH_STATE, using the packed reader when multiple mode is active. [DEC]
+15. Read DST_SETTING (write 1e) twice, write all values back unchanged. [DEC]
+16. Write CURRENT_TIME: message 09 followed by the 10-byte time payload with reason byte 01. Kinds 3 and 4 use the no-wait-response variant. [DEC]
+17. Kinds 9, 10 and 12 read WATCH_COND a second time after the time write. [DEC]
+18. Kinds 3 and 4, and sessions flagged for disconnect-on-time-write, finish with a success-and-disconnect result. Other kinds finish the session. [DEC]
+
+### Reconnection
+
+A registered watch takes a shorter first half before the shared second half. [DEC]
+
+1. Enable ALL_FEAT notifications as above. [DEC]
+2. Read APP_INFO (write 22 to ALL_REQ) and compare the identifier against the stored value. A mismatch deletes the watch record and aborts. [DEC]
+3. Read BLE_FEATURES for the connection kind. [DEC]
+4. Run the AirData watch-setting write. A pending setting change flags a return-setting update. [DEC]
+5. Write WATCH_NAME back with the stored name. [DEC]
+6. Enter the shared second half at step 8 of the new connection sequence. [DEC]
+
+Kind 128 skips the name write and enters the AirData update directly. [DEC]
+
+## Connection kinds
+
+The connection kind arrives in BLE_FEATURES payload byte 7 on every connection. It selects the session shape before any other step. [DEC]
+
+| Kind | Name | Trigger | Family 28 handling | Marks |
+|---|---|---|---|---|
+| 0 | Pairing | first connect | full sequence | [DEC] |
+| 1 | Reconnect | phone-initiated reconnect | full sequence | [DEC] |
+| 2 | Find me | watch button | finish at once with find-me success | [DEC] |
+| 3 | Automatic time | watch schedule | settings skipped, time write, disconnect | [DEC] |
+| 4 | Get time | watch button | same handling as kind 3 | [DEC] |
+| 5 | Return setting | settings return | BLE_SETTINGS read and write | [DEC] |
+| 9 | Pairing, always-connect | first connect | advertise and connection parameter managers | [DEC] |
+| 10 | Reconnect, always-connect | reconnect | advertise and connection parameter managers | [DEC] |
+| 11 | Find me, always-connect | watch button | waits for the alert exchange | [DEC] |
+| 12 | Get time, always-connect | watch button | post-settings entry, re-reads watch condition | [DEC] |
+| 13 | Auto connect, releasing sleep | watch wakes from sleep | current time manager write | [DEC] |
+| 14 | Auto connect, link loss | watch recovers from link loss | current time manager write | [DEC] |
+| 128 | Reconnect after BLE update | BLE firmware update finished | AirData write directly | [DEC] |
+
+The automatic-time schedule runs 4 times per day from the base time stored in BLE_SETTINGS offsets 11 and 12. The default base is 00:30, which gives 00:30, 06:30, 12:30 and 18:30. [DEC] Hour bit 7 disables the schedule. [DEC]
+
+Kinds 13 and 14 write the time through the current time manager feature 0x39 rather than the direct current-time feature 0x09. The managed time adjustment flow applies to always-connect models. [DEC]
+
+### Branch behaviour by connection kind
+
+| Kind | Meaning | New connect | Second half entry | Session end | Marks |
+|---|---|---|---|---|---|
+| 0 | Pairing | accepted | BLE_SETTINGS read and write | finish | [DEC] |
+| 1 | Reconnect | accepted | BLE_SETTINGS read and write | finish | [DEC] |
+| 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
+| 3 | Automatic time | rejected | MODULE_ID read, settings skipped | disconnect after time write | [DEC] |
+| 4 | Get time | rejected | MODULE_ID read, settings skipped | disconnect after time write | [DEC] |
+| 5 | Return setting | rejected | BLE_SETTINGS read and write | finish | [DEC] |
+| 9 | Pairing, always-connect | accepted | advertise and connection parameter managers | finish | [DEC] |
+| 10 | Reconnect, always-connect | accepted | advertise and connection parameter managers | finish | [DEC] |
+| 12 | Get time, always-connect | rejected | post-settings entry | re-reads watch condition | [DEC] |
+| 13 | Auto connect, releasing sleep | rejected | current time manager write | finish | [DEC] |
+| 14 | Auto connect, link loss | rejected | current time manager write | finish | [DEC] |
+| 128 | Reconnect after BLE update | rejected | AirData write directly | finish | [DEC] |
+
+This family is an always-connect family. Kinds 9, 10, 12, 13 and 14 are the expected kinds on hardware rather than edge cases. [DEC][?]
 
 ## Capability matrix
 
@@ -240,6 +266,10 @@ Two disabled flags deserve attention. The no-pairing flag is false for this fami
 | getBleFirmFileNameIdForAirDataServer | "03" | "03" | [DEC] |
 | getTzLibDstIdConvertAddress | timezone library address variant QW5501 | same | [DEC] |
 
+## Payload layouts
+
+The recovered byte-level payload layouts for this family are listed inline in the feature and opcode table above. Layouts not recovered are noted in that table.
+
 ## Bulk transfers
 
 Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. The message formats, command values and category assignments match the shared transport document. [DEC]
@@ -256,31 +286,7 @@ The decompiled transfer catalogue defines two data types specific to this family
 
 The handler second half contains no explicit exercise-record request in the paths reviewed. The log receive may run through a separate server component rather than the handler state machine. [DEC][?]
 
-## Connection kinds
-
-The connection kind arrives in BLE_FEATURES payload byte 7 on every connection. It selects the session shape before any other step. [DEC]
-
-| Kind | Name | Trigger | Family 28 handling | Marks |
-|---|---|---|---|---|
-| 0 | Pairing | first connect | full sequence | [DEC] |
-| 1 | Reconnect | phone-initiated reconnect | full sequence | [DEC] |
-| 2 | Find me | watch button | finish at once with find-me success | [DEC] |
-| 3 | Automatic time | watch schedule | settings skipped, time write, disconnect | [DEC] |
-| 4 | Get time | watch button | same handling as kind 3 | [DEC] |
-| 5 | Return setting | settings return | BLE_SETTINGS read and write | [DEC] |
-| 9 | Pairing, always-connect | first connect | advertise and connection parameter managers | [DEC] |
-| 10 | Reconnect, always-connect | reconnect | advertise and connection parameter managers | [DEC] |
-| 11 | Find me, always-connect | watch button | waits for the alert exchange | [DEC] |
-| 12 | Get time, always-connect | watch button | post-settings entry, re-reads watch condition | [DEC] |
-| 13 | Auto connect, releasing sleep | watch wakes from sleep | current time manager write | [DEC] |
-| 14 | Auto connect, link loss | watch recovers from link loss | current time manager write | [DEC] |
-| 128 | Reconnect after BLE update | BLE firmware update finished | AirData write directly | [DEC] |
-
-The automatic-time schedule runs 4 times per day from the base time stored in BLE_SETTINGS offsets 11 and 12. The default base is 00:30, which gives 00:30, 06:30, 12:30 and 18:30. [DEC] Hour bit 7 disables the schedule. [DEC]
-
-Kinds 13 and 14 write the time through the current time manager feature 0x39 rather than the direct current-time feature 0x09. The managed time adjustment flow applies to always-connect models. [DEC]
-
-## Bond and pair flow
+## Bond behaviour
 
 The SMP pairing flag is disabled for both models. [DEC] The no-pairing flag is also disabled, which keeps the legacy pairing flow in the sequence. [DEC] The pairing-instead-of-link-loss-alert flag is enabled, so the first connect runs a pairing flow in place of the link loss alert. [DEC] The resulting bond behaviour on hardware is unconfirmed. [?]
 
