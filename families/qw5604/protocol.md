@@ -41,7 +41,7 @@ A read writes the class byte to ALL_REQ, and the answer arrives on ALL_FEAT with
 
 The transport is negotiated at discovery time: the client tunnels only when the watch exposes the ALL_FEAT characteristic. The model flag for all-features tunnelling is enabled for all four models, and the payload offsets that depend on that flag use the tunneled layout. [DEC]
 
-## Feature table
+## Feature and opcode table
 
 Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify. [DEC]
 
@@ -74,7 +74,7 @@ On connect, the client rewrites BLE_SETTINGS bytes 0 to 2 with the value 0x0A, b
 
 Other class identifiers exist in the shared client but no capability flag of this family enables them, and the connect sequence does not touch them. [DEC]
 
-## Connection sequence
+## Connect sequence
 
 The handler runs a message-driven state machine shared with other all-features families. [DEC]
 
@@ -102,7 +102,7 @@ The handler runs a message-driven state machine shared with other all-features f
 ### Second half
 
 1. Kinds 0, 1, 5, 9 and 10 read BLE_SETTINGS (class 0x11). Other kinds skip to the module ID step. Kind 128 runs the AirData update sequence first. [DEC]
-2. Modify the BLE_SETTINGS payload as described in the feature table, then write it back. [DEC]
+2. Modify the BLE_SETTINGS payload as described in the feature and opcode table, then write it back. [DEC]
 3. Read MODULE_ID (class 0x26). The serial-number request that follows is a no-op for this family because the serial flag is disabled. [DEC]
 4. Read WATCH_COND (class 0x28). [DEC]
 5. Run the usage-statistics transfer on DRSP category 0x05. New connections finish with commit. Kinds 0 and 1 finish with abort. Kind 3 finishes with abort and the once-a-day flag. Other kinds skip the transfer. [DEC]
@@ -111,7 +111,7 @@ The handler runs a message-driven state machine shared with other all-features f
 8. Write CURRENT_TIME: class 0x09 followed by the 10-byte time payload. Kinds 3 and 4 use the no-wait-response variant. [DEC]
 9. Kinds 3 and 4 disconnect at once. Other kinds wait 1000 ms and then finish the session. Kind 3 records an automatic-adjustment history entry. [DEC]
 
-### Special kinds
+## Connection kinds
 
 | Kind | Meaning | Handling | Marks |
 |---|---|---|---|
@@ -124,69 +124,6 @@ The handler runs a message-driven state machine shared with other all-features f
 | 128 | Reconnect after BLE update | AirData update sequence, then the second half | [DEC] |
 
 No family 20 model exposes the stopwatch, location-indicator, mission-log or fish-log features, so kinds 6, 7, 8, 11 and 17 should not occur. [DEC][?]
-
-## Bulk transfers
-
-Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. [DEC]
-
-DRSP request packet, phone to watch, 5 bytes, write with response. [DEC]
-
-| Field | Offset | Size | Meaning |
-|---|---|---|---|
-| Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
-| Category | 1 | 1 | Transfer category |
-| Length | 2 | 3 | Length u24le |
-
-The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4, and unit u16le at 5 to 6. [DEC] CONVOY notifications carry raw payload blocks, and the receiver concatenates them until the expected length arrives. [DEC] A two-byte CONVOY notification with bytes 03 00 cancels the transfer, and the receiver answers with a DRSP abort. [DEC] The receive timeout sits at 5 seconds, and the DRSP write timeout at 20 seconds. [DEC] Because this family uses the all-features transport, the receiver sends the end-transaction command when the expected byte count arrives, even for watch-driven transfer types. [DEC]
-
-Phone-to-watch CONVOY writes carry a one-byte kind prefix. The value 0x05 marks a payload block. Start-state notifications from the watch use kind 0x00 with reason bytes: 1 = low battery, 2 = low temperature, 3 = flash not erased, 4 = busy, 7 = in preparation. [DEC]
-
-### Categories this family uses
-
-| Category | Data | Size | Finish behaviour | Marks |
-|---|---|---|---|---|
-| 0x05 | Usage statistics, version 6 layout | 241 bytes expected | new connections commit with command 4, reconnects abort with command 3 | [DEC] |
-| 0x02 | DST rule data, phone to watch | bundled blocks | written by the AirData sequence when versions differ | [DEC] |
-| AirData channels | Watch software and BLE firmware images, phone to watch | bundled files | written by the AirData sequence when versions differ | [DEC] |
-
-The usage-statistics transfer uses a fixed expected size of 241 bytes rather than a watch-announced length. [DEC]
-
-### Usage-statistics payload (category 0x05, version 6, 241 bytes)
-
-Field offsets recovered from the decompiled parser. [DEC]
-
-| Offset | Size | Field name in the parser |
-|---|---|---|
-| 0 | 5 | Save time |
-| 5 | 2 | Normal connection |
-| 7 | 1 | Crown turn |
-| 8 | 4 | Correct pulse output |
-| 12 | 64 | Parukon level history |
-| 76 | 2 | Correct mode |
-| 78 | 1 | Battery log latest |
-| 80 | 2 | Charge power log latest |
-| 82 | 12 | Battery log every 2 hours history |
-| 106 | 24 | Charge power log every 2 hours history |
-| 130 | 18 | Battery log every 8 hours history |
-| 166 | 36 | Charge power log every 8 hours history |
-| 202 | 1 | Heavy load monitoring |
-| 203 | 1 | Hand recovery |
-| 206 | 4 | Auto time log |
-| 210 | 30 | Get time log |
-
-The byte-level encoding of each counter (BCD, binary, bitfield) is not recovered. [?]
-
-### AirData update channels
-
-The AirData sequence can write three data classes to this family, each inside its own DRSP and CONVOY transaction. [DEC]
-
-| Data class | Server model number | Server folder or file identifier | Marks |
-|---|---|---|---|
-| DST data | "5501" | not applicable | [DEC] |
-| Watch software | "5604" | not applicable | [DEC] |
-| BLE firmware | not applicable | folder "14585-01", file "01" | [DEC] |
-
-The all-AirData-files flag is enabled, so the sequence considers the full bundled file set rather than a subset. [DEC] The BLE-firmware-update flag is enabled for this family. [DEC] The exact transaction framing of the firmware channels (sector layout, confirmation commands) is not recovered. [?]
 
 ## Capability matrix
 
@@ -256,7 +193,72 @@ Every flag below evaluates false for all four models. [DEC]
 | getBleFirmFileNameIdForAirDataServer | "01" | [DEC] |
 | getTzLibDstIdConvertAddress | timezone library address variant QW5501 | [DEC] |
 
-## Session bond behaviour
+## Payload layouts
+
+### Usage-statistics payload (category 0x05, version 6, 241 bytes)
+
+Field offsets recovered from the decompiled parser. [DEC]
+
+| Offset | Size | Field name in the parser |
+|---|---|---|
+| 0 | 5 | Save time |
+| 5 | 2 | Normal connection |
+| 7 | 1 | Crown turn |
+| 8 | 4 | Correct pulse output |
+| 12 | 64 | Parukon level history |
+| 76 | 2 | Correct mode |
+| 78 | 1 | Battery log latest |
+| 80 | 2 | Charge power log latest |
+| 82 | 12 | Battery log every 2 hours history |
+| 106 | 24 | Charge power log every 2 hours history |
+| 130 | 18 | Battery log every 8 hours history |
+| 166 | 36 | Charge power log every 8 hours history |
+| 202 | 1 | Heavy load monitoring |
+| 203 | 1 | Hand recovery |
+| 206 | 4 | Auto time log |
+| 210 | 30 | Get time log |
+
+The byte-level encoding of each counter (BCD, binary, bitfield) is not recovered. [?]
+
+## Bulk transfers
+
+Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. [DEC]
+
+DRSP request packet, phone to watch, 5 bytes, write with response. [DEC]
+
+| Field | Offset | Size | Meaning |
+|---|---|---|---|
+| Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
+| Category | 1 | 1 | Transfer category |
+| Length | 2 | 3 | Length u24le |
+
+The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4, and unit u16le at 5 to 6. [DEC] CONVOY notifications carry raw payload blocks, and the receiver concatenates them until the expected length arrives. [DEC] A two-byte CONVOY notification with bytes 03 00 cancels the transfer, and the receiver answers with a DRSP abort. [DEC] The receive timeout sits at 5 seconds, and the DRSP write timeout at 20 seconds. [DEC] Because this family uses the all-features transport, the receiver sends the end-transaction command when the expected byte count arrives, even for watch-driven transfer types. [DEC]
+
+Phone-to-watch CONVOY writes carry a one-byte kind prefix. The value 0x05 marks a payload block. Start-state notifications from the watch use kind 0x00 with reason bytes: 1 = low battery, 2 = low temperature, 3 = flash not erased, 4 = busy, 7 = in preparation. [DEC]
+
+### Categories this family uses
+
+| Category | Data | Size | Finish behaviour | Marks |
+|---|---|---|---|---|
+| 0x05 | Usage statistics, version 6 layout | 241 bytes expected | new connections commit with command 4, reconnects abort with command 3 | [DEC] |
+| 0x02 | DST rule data, phone to watch | bundled blocks | written by the AirData sequence when versions differ | [DEC] |
+| AirData channels | Watch software and BLE firmware images, phone to watch | bundled files | written by the AirData sequence when versions differ | [DEC] |
+
+The usage-statistics transfer uses a fixed expected size of 241 bytes rather than a watch-announced length. [DEC]
+
+### AirData update channels
+
+The AirData sequence can write three data classes to this family, each inside its own DRSP and CONVOY transaction. [DEC]
+
+| Data class | Server model number | Server folder or file identifier | Marks |
+|---|---|---|---|
+| DST data | "5501" | not applicable | [DEC] |
+| Watch software | "5604" | not applicable | [DEC] |
+| BLE firmware | not applicable | folder "14585-01", file "01" | [DEC] |
+
+The all-AirData-files flag is enabled, so the sequence considers the full bundled file set rather than a subset. [DEC] The BLE-firmware-update flag is enabled for this family. [DEC] The exact transaction framing of the firmware channels (sector layout, confirmation commands) is not recovered. [?]
+
+## Bond behaviour
 
 The SMP pairing flag is disabled for all four models, so the new-connection flow never triggers a system bond request. The shared handler base contains a bond branch for SMP models, but this family never enters it. [DEC] The no-pairing flag is enabled, so the legacy pairing flow is skipped. [DEC] The create-bond flag is disabled. [DEC] The APP_INFO write at step 9 of the new-connection sequence acts as the pairing record: the watch stores the ten identifier bytes, and later reconnects compare them. [DEC]
 
@@ -265,8 +267,6 @@ Whether family 20 hardware requires or supports an OS-level bond is not verified
 ## Differences between models
 
 The four models share one handler, one payload set and one capability set. The decompiled artifacts evaluate every capability flag identically for all four models, because every model-dependent check in the reviewed code compares the family index 20 rather than a single model constant. [DEC] The only model-dependent values are the advertised names. [DEC] No payload or sequence difference between the four models is present in the artifacts. [DEC] Whether the hardware differs is not verified. [?]
-
-## Quirks and open questions
 
 ### Quirks
 
@@ -277,6 +277,8 @@ The four models share one handler, one payload set and one capability set. The d
 5. The BLE firmware server identifier "14585-01" differs from the "14531-03" identifier used by later families. [DEC]
 6. The usage-statistics transfer commits on new connections, which consumes the pending statistics on the watch. Reconnects abort the transfer instead. [DEC]
 
+## Verification status
+
 ### Open questions
 
 1. Payload layouts for BASIC (0x13) and ALM_1 (0x15). The alarm flag is enabled, but no layout was recovered. [?]
@@ -286,8 +288,6 @@ The four models share one handler, one payload set and one capability set. The d
 5. Whether kinds 6, 7, 8, 11 and 17 can occur on family 20 hardware. [?]
 6. Whether family 20 hardware requires or supports an OS-level bond. [?]
 7. The WATCH_COND notification behaviour: the shared client dispatches watch-condition notifications, but the connect handler only reads the characteristic. [?]
-
-## Verification status
 
 - [DEC] Everything in this document: model list, handler routing, service and characteristic UUIDs, feature class identifiers, connection sequence, payload layouts, bulk transfer framing, capability flags, bond behaviour. Derived from the decompiled Casio software artifacts.
 - [HW] Nothing. No community project or hardware capture covers the EQB-1000, EQB-1100, EQB-1200 or EQB-2000. The community project at /tmp/trrrst-watch covers the F-B100W (family qw3552) and the notes at /tmp/dakk-protocol.md cover the GBD-200 (family qw3475).
