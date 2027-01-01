@@ -1,12 +1,8 @@
 # ModidTest5501 family protocol map
 
-Family index 11 covers one model, MODID_TEST_5501, with advertised contain-name "MODID TEST 5501". The dispatch mapping routes switch case 20 to the handler ModidTest5501Handler [DEC]. The handler extends the base configuration handler directly and runs a short fixed read sequence. It does not use the shared all-features base handler that families 14, 36 and 37 use, and it reads no connection kind [DEC].
-
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
-
-Offset convention: feature message arrays carry the feature opcode at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
-
 ## Scope
+
+Family index 11 covers one model, MODID_TEST_5501, with advertised contain-name "MODID TEST 5501". The dispatch mapping routes switch case 20 to the handler ModidTest5501Handler [DEC]. The handler extends the base configuration handler directly and runs a short fixed read sequence. It does not use the shared all-features base handler that families 14, 36 and 37 use, and it reads no connection kind [DEC].
 
 | Model enum | Advertised contain-name | Family index | Handler switch case | Marks |
 |---|---|---|---|---|
@@ -32,9 +28,20 @@ The table lists the services and characteristics this family's connect flow touc
 
 The UUID constructor in the artifacts formats negative prefix values into the standard Bluetooth base UUID, which produces the ffffff26 and ffffff27 forms above. Whether a watch exposes those dedicated characteristics is unverified [?]. The expected access path is the all-features tunnel below [DEC].
 
-## All-features tunnelling
+### All-features tunnelling
 
 The model flag for all-features tunnelling is set, because family index 11 sorts after the tunnelling threshold in the model enum [DEC]. When the discovered GATT database contains the ALL_FEAT characteristic, the connection layer creates the tunnelling server and every feature read or write with a class identifier goes through it [DEC]: a read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0, a write sends opcode plus payload to ALL_FEAT with at most 20 bytes total, and a notification whose first byte is 0xFF signals an error with the status in byte 1 [DEC]. Requests are serialised on one queue with a 10 second timeout each [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW]. When the watch lacks the ALL_FEAT characteristic, reads fall back to the dedicated characteristics listed above [DEC][?].
+
+## Feature and opcode table
+
+Dir uses R for read, W for write and N for notify. Payload offsets exclude the opcode byte.
+
+| ID | Name | Dir | Payload layout | Marks |
+|---|---|---|---|---|
+| 0x20 | VERSION_INFO | R | Version bytes, offsets listed in the payload layouts section | [DEC] |
+| 0x26 | MODULE_ID | R | Module identifier as a hex string | [DEC] |
+| 0x27 | KISYU_DATA_INFORMATION | R | Layout not recovered [?] | [DEC][?] |
+| 0xFF | Terminate request | W | One payload byte 0x00 | [DEC] |
 
 ## Connect sequence
 
@@ -44,46 +51,20 @@ The handler runs a fixed six-step sequence. There is no connection-kind read and
 2. Optional wait. When the wait-on-first-write flag is set for the connection, the handler sleeps 2000 ms before the first write [DEC].
 3. Enable notifications. Write the CCC descriptor 00002902-0000-1000-8000-00805f9b34fb on ALL_FEAT with value 01 00 [DEC].
 4. Read the GAP device name, characteristic 00002a00-0000-1000-8000-00805f9b34fb on service 00001800-0000-1000-8000-00805f9b34fb. The read goes direct to the characteristic, not through the tunnel [DEC].
-5. Read VERSION_INFO, opcode 0x20. Tunneled: write 20 to ALL_REQ, answer on ALL_FEAT [DEC].
-6. Read KISYU_DATA_INFORMATION, opcode 0x27. Tunneled: write 27 to ALL_REQ [DEC].
-7. Read MODULE_ID, opcode 0x26. Tunneled: write 26 to ALL_REQ. The payload is stored as the module identifier hex string [DEC].
+5. Read VERSION_INFO, opcode 0x20. [Tt]unnelled: write 20 to ALL_REQ, answer on ALL_FEAT [DEC].
+6. Read KISYU_DATA_INFORMATION, opcode 0x27. [Tt]unnelled: write 27 to ALL_REQ [DEC].
+7. Read MODULE_ID, opcode 0x26. [Tt]unnelled: write 26 to ALL_REQ. The payload is stored as the module identifier hex string [DEC].
 8. Finish. The read values move into the watch record cache and the configuration reports success [DEC].
 
 The sequence reads no BLE_FEATURES, writes no APP_INFO, writes no settings and writes no current time [DEC].
 
-## Session termination
+### Session termination
 
 On a successful configuration the connection client schedules a terminate task 2000 ms later [DEC]. The task writes an all-features request with class byte 0xFF and payload byte 0x00, which ends the session [DEC]. The write is skipped when the connection has already dropped [DEC]. Whether the watch honours this terminate request on real hardware is unverified [?].
 
-## Feature table
+## Connection kinds
 
-Dir uses R for read, W for write and N for notify. Payload offsets exclude the opcode byte.
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x20 | VERSION_INFO | R | Version bytes, offsets listed below | [DEC] |
-| 0x26 | MODULE_ID | R | Module identifier as a hex string | [DEC] |
-| 0x27 | KISYU_DATA_INFORMATION | R | Layout not recovered [?] | [DEC][?] |
-| 0xFF | Terminate request | W | One payload byte 0x00 | [DEC] |
-
-### VERSION_INFO payload offsets
-
-| Offset | Field | Marks |
-|---|---|---|
-| 0 | DST data version | [DEC] |
-| 1 | DST identifier | [DEC] |
-| 2 | Protected watch software version | [DEC] |
-| 3 | Rewritable watch software version | [DEC] |
-| 4 | Map version | [DEC] |
-| 5 | Timezone table version | [DEC] |
-| 7 and 8 | Sony firmware version | [DEC] |
-| 9 | Casio firmware version | [DEC] |
-| 12 | BLE firmware version | [DEC] |
-| 13 and 14 | BLE additional information | [DEC] |
-| 16 | Rewritable sub watch software version | [DEC] |
-| 18 | Swim firmware version | [DEC] |
-
-Most of these fields are meaningless for this model, because every firmware and map update flag evaluates false (see the capability matrix) [DEC].
+This family reads no connection kind and the connect sequence has no kind branching [DEC].
 
 ## Capability matrix
 
@@ -259,6 +240,29 @@ The location and radio flag is true because the model is listed by name in that 
 
 The invalid-model fallbacks show that the update-server tables carry no entry for this model. The watch-software flag is true while its model number is invalid, so an update check would log a warning and find no package [DEC][?].
 
+## Payload layouts
+
+Offset convention: feature message arrays carry the feature opcode at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
+
+### VERSION_INFO payload offsets
+
+| Offset | Field | Marks |
+|---|---|---|
+| 0 | DST data version | [DEC] |
+| 1 | DST identifier | [DEC] |
+| 2 | Protected watch software version | [DEC] |
+| 3 | Rewritable watch software version | [DEC] |
+| 4 | Map version | [DEC] |
+| 5 | Timezone table version | [DEC] |
+| 7 and 8 | Sony firmware version | [DEC] |
+| 9 | Casio firmware version | [DEC] |
+| 12 | BLE firmware version | [DEC] |
+| 13 and 14 | BLE additional information | [DEC] |
+| 16 | Rewritable sub watch software version | [DEC] |
+| 18 | Swim firmware version | [DEC] |
+
+Most of these fields are meaningless for this model, because every firmware and map update flag evaluates false (see the capability matrix) [DEC].
+
 ## Bulk transfers
 
 The connect flow starts no bulk transfer. The handler never touches the DRSP characteristic 26eb0023-b012-49a8-b1f8-394fb2032b0f or the CONVOY characteristic 26eb0024-b012-49a8-b1f8-394fb2032b0f [DEC]. The model's usage-statistics type exists in the transfer type table (category 0x05, version 2 layout, 242 bytes) but no code path in this handler starts it [DEC][?].
@@ -275,13 +279,15 @@ The family has one model, so there are no intra-family differences. The handler 
 
 ## Verification status
 
+Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
+
 [DEC] items: the model-to-family mapping, the dispatch case, the handler structure, the six-step connect sequence, the terminate task, the tunnelling mechanism, every capability flag value, the VERSION_INFO offsets, the APP_INFO-free and time-write-free flow.
 
 [HW] items: none for this model. The all-features tunnel and the DRSP/CONVOY mechanism were captured on other families' hardware only (trrrst-watch on F-B100W, dakk protocol notes on GBD-200) [HW].
 
 [?] items: whether a real MODID TEST 5501 watch exists and exposes the expected GATT database, the KISYU_DATA_INFORMATION payload layout, the MODULE_ID payload value, whether the watch honours the 0xFF terminate write, whether the dedicated ffffff26 and ffffff27 characteristics exist, and whether the system demands bonding.
 
-## Open questions
+### Open questions
 
 1. The KISYU_DATA_INFORMATION (0x27) payload layout is not recovered [?].
 2. The MODULE_ID (0x26) value this model reports is unconfirmed [?].
