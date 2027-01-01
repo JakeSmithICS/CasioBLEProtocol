@@ -365,7 +365,7 @@ The four models share one handler, one payload set and one capability set. The d
 
 ## Verification status
 
-Verification marks: [DEC] derived from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers these models. The community captures at /tmp/trrrst-watch cover the F-B100W (family qw3552) and the notes at /tmp/dakk-protocol.md cover the GBD-200 (family qw3475). Neither covers the SHB-100, SHB-200, EQB-600 or EQB-700, so every statement in this document rests on the decompiled artifacts alone and needs hardware verification [?].
+Verification marks: [DEC] derived from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers these models. The community captures in the trrrst-watch project cover the F-B100W (family qw3552) and the dakk protocol notes cover the GBD-200 (family qw3475). Neither covers the SHB-100, SHB-200, EQB-600 or EQB-700, so every statement in this document rests on the decompiled artifacts alone and needs hardware verification [?].
 
 ### Quirks
 
@@ -386,5 +386,5 @@ Verification marks: [DEC] derived from the decompiled Casio software artifacts, 
 7. Whether an OS-level bond is required or supported. [?]
 
 - [DEC] Everything in this document: model list, handler routing, service and characteristic UUIDs, connection sequence, payload layouts, bulk transfer framing, capability flags, pairing behaviour. Derived from the decompiled Casio software artifacts.
-- [HW] Nothing. No community project or hardware capture covers the SHB-100, SHB-200, EQB-600 or EQB-700. The community project at /tmp/trrrst-watch covers the F-B100W (family qw3552) and the notes at /tmp/dakk-protocol.md cover the GBD-200 (family qw3475).
+- [HW] Nothing. No community project or hardware capture covers the SHB-100, SHB-200, EQB-600 or EQB-700. The community project trrrst-watch covers the F-B100W (family qw3552) and the dakk protocol notes cover the GBD-200 (family qw3475).
 - [?] All hardware behaviour of this family, listed in the open questions above.

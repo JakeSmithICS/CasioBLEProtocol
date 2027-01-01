@@ -330,7 +330,7 @@ All differences above are [DEC].
 
 ### [HW] confirmed by hardware captures
 
-No community hardware captures exist for any model in this family. The community projects at /tmp/trrrst-watch (F-B100W, family 32) and /tmp/dakk-protocol.md (GBD-200, family 22) cover sibling families that share the same transport design, but no capture exists for families 24 or 25.
+No community hardware captures exist for any model in this family. The community projects trrrst-watch (F-B100W, family 32) and the dakk protocol notes (GBD-200, family 22) cover sibling families that share the same transport design, but no capture exists for families 24 or 25.
 
 ### [?] not recovered or unverified
 
