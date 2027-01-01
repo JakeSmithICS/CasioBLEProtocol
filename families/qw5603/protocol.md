@@ -1,4 +1,4 @@
-# QW5603 family protocol
+# QW5603 family protocol map
 
 Marks: [HW] community hardware captures, [DEC] decompiled Casio software artifacts, [?] inferred or unverified. Hardware marks name the captured family when evidence comes from sibling models.
 
@@ -19,16 +19,7 @@ Eight models share one handler, QW5603Handler, across family indices 19 and 21 [
 
 Handler selection maps switch cases 64 to 68 and 73 to 75 to this handler [DEC]. All eight models use the All Features transport, so every feature read and write tunnels through two shared characteristics [DEC].
 
-Update server identifiers per model [DEC]:
-
-| Model | Watch soft number | DST data number | BLE firmware folder |
-|---|---|---|---|
-| OCW-S5000, OCW-B1200, OCW-S6000, OCW-T5000 | 5603 | 5501 | 14585-01, file 01 |
-| OCW-S7000 | 5701 | 5501 | 14585-01, file 01 |
-| OCW-B1300, OCW-B1400 | 5597 | 5501 | undefined, returns 00-00 [?] |
-| OCW-S400 | 5728 | 5501 | 14585-01, file 01 |
-
-## Connection sequence
+## GATT services and characteristics
 
 The handshake runs over the All Features tunnel on service 26eb000d-b012-49a8-b1f8-394fb2032b0f [DEC][HW: families 22, 32].
 
@@ -38,6 +29,28 @@ Transport rules [DEC][HW: families 22, 32]:
 - Write: write the feature ID followed by the payload to 26eb002d with response. At most 20 bytes total.
 - Error: a notification with first byte 0xFF carries the status in the second byte.
 - Requests run on a single queue with a 10 s timeout each.
+
+Bulk transfers use characteristic 26eb0023 (DRSP) for control and 26eb0024 (CONVOY) for data [DEC][HW: families 22, 32].
+
+## Feature and opcode table
+
+Eleven feature IDs carry the connect sequence, plus two bulk-transfer characteristics [DEC]. Payload offsets exclude the feature ID byte.
+
+| ID | Name | Direction | Layout |
+|---|---|---|---|
+| 0x09 | CURRENT_TIME | Write | 10 bytes: year LE16 at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, day of week at 7 (Monday 1 to Sunday 7), fractions at 8 (milliseconds times 256 divided by 1000), reason at 9 (1 manual, 4 time zone change, 8 DST) [DEC]. Same layout captured on family 32 [HW: family 32]. Family 22 captures encode day of week as Sunday 0 to Saturday 6 [HW: family 22][?] |
+| 0x10 | BLE_FEATURES | Read | Byte 7 connection kind, bytes 0 to 6 opaque [DEC]. Family 32 captures read bytes 0 to 6 as MAC bytes [HW: family 32][?] |
+| 0x11 | SETTING_FOR_BLE | Read, write | Bitfield layout in the payload layouts section [DEC] |
+| 0x20 | VERSION_INFORMATION | Read | Read during the AirData check [DEC]. Byte meanings exist only for family 32 [HW: family 32][?] |
+| 0x22 | APP_INFORMATION | Read, write | 11 bytes: identifier at 0 to 9, OS byte at 10 (2 = Android). A read must match the persisted identifier [DEC][HW: family 22] |
+| 0x23 | WATCH_NAME | Read, write | UTF-8, zero padded, 19 bytes maximum on All Features models [DEC][HW: family 32] |
+| 0x26 | MODULE_ID | Read | Payload interpreted as a hex string [DEC]. Expected values unverified [?] |
+| 0x28 | WATCH_COND | Read, notify | Byte 0 battery raw, 1 temperature signed, 2 flash status bits, 3 ephemeris request, 4 to 5 MTU LE16, 6 log data status, 7 modified flags, 8 lifelog status [DEC]. Battery and temperature confirmed on family 32 [HW: family 32] |
+| 0x1D | DST_WATCH_STATE | Read, write | 14 bytes: watch numbers at 0 and 1, DST state at 2 (bit 0 DST on, bit 1 auto), home city LE16 at 4, world city LE16 at 6, slots at 8, 10 and 12 set to 0xFFFF [DEC]. Similar layout captured on family 32 [HW: family 32] |
+| 0x1E | DST_SETTING | Read, write | Read twice for two slots, then written back, possibly adjusted [DEC]. Slot layout from family 32: unit, city LE16, UTC offset divided by 15, DST offset divided by 15, rule ID [HW: family 32][?] |
+| 0x24 | LOCATION_AND_RADIO_INFORMATION | Read, write | Read with unit option bytes 0 and 1 before the DST write, written back after [DEC]. Payload layout not recovered [?] |
+
+## Connect sequence
 
 New connect, phone initiated [DEC]:
 
@@ -90,42 +103,30 @@ Second half ordered steps [DEC]:
 9. Write CURRENT_TIME 0x09 with reason byte 1. Kinds 3 and 4 use a no-wait variant that continues 1000 ms after the write without waiting for confirmation.
 10. Finish: kinds 3 and 4 end with success-and-disconnect. Other kinds wait 1000 ms, update stored data, and finish.
 
-## Feature table
+## Connection kinds
 
-Eleven feature IDs carry the connect sequence, plus two bulk-transfer characteristics [DEC]. Payload offsets exclude the feature ID byte.
+The kind byte sits at payload byte 7 of BLE_FEATURES 0x10 and steers the whole session [DEC][HW: family 32].
 
-| ID | Name | Direction | Layout |
+| Kind | Meaning | New connect | Action in this family |
 |---|---|---|---|
-| 0x09 | CURRENT_TIME | Write | 10 bytes: year LE16 at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, day of week at 7 (Monday 1 to Sunday 7), fractions at 8 (milliseconds times 256 divided by 1000), reason at 9 (1 manual, 4 time zone change, 8 DST) [DEC]. Same layout captured on family 32 [HW: family 32]. Family 22 captures encode day of week as Sunday 0 to Saturday 6 [HW: family 22][?] |
-| 0x10 | BLE_FEATURES | Read | Byte 7 connection kind, bytes 0 to 6 opaque [DEC]. Family 32 captures read bytes 0 to 6 as MAC bytes [HW: family 32][?] |
-| 0x11 | SETTING_FOR_BLE | Read, write | Bitfield layout in the table below [DEC] |
-| 0x20 | VERSION_INFORMATION | Read | Read during the AirData check [DEC]. Byte meanings exist only for family 32 [HW: family 32][?] |
-| 0x22 | APP_INFORMATION | Read, write | 11 bytes: identifier at 0 to 9, OS byte at 10 (2 = Android). A read must match the persisted identifier [DEC][HW: family 22] |
-| 0x23 | WATCH_NAME | Read, write | UTF-8, zero padded, 19 bytes maximum on All Features models [DEC][HW: family 32] |
-| 0x26 | MODULE_ID | Read | Payload interpreted as a hex string [DEC]. Expected values unverified [?] |
-| 0x28 | WATCH_COND | Read, notify | Byte 0 battery raw, 1 temperature signed, 2 flash status bits, 3 ephemeris request, 4 to 5 MTU LE16, 6 log data status, 7 modified flags, 8 lifelog status [DEC]. Battery and temperature confirmed on family 32 [HW: family 32] |
-| 0x1D | DST_WATCH_STATE | Read, write | 14 bytes: watch numbers at 0 and 1, DST state at 2 (bit 0 DST on, bit 1 auto), home city LE16 at 4, world city LE16 at 6, slots at 8, 10 and 12 set to 0xFFFF [DEC]. Similar layout captured on family 32 [HW: family 32] |
-| 0x1E | DST_SETTING | Read, write | Read twice for two slots, then written back, possibly adjusted [DEC]. Slot layout from family 32: unit, city LE16, UTC offset divided by 15, DST offset divided by 15, rule ID [HW: family 32][?] |
-| 0x24 | LOCATION_AND_RADIO_INFORMATION | Read, write | Read with unit option bytes 0 and 1 before the DST write, written back after [DEC]. Payload layout not recovered [?] |
+| 0 | Pairing | accepted | Full sequence with setting rewrite, analytics commit [DEC] |
+| 1 | Reconnect | accepted | Full sequence, analytics abort [DEC] |
+| 2 | Find me | rejected | Finish at once with find-me success [DEC] |
+| 3 | Automatic time | rejected | Skip the setting read, analytics abort once per day, time write without wait, disconnect [DEC] |
+| 4 | Get time | rejected | Skip the setting read, no analytics, time write without wait, disconnect [DEC] |
+| 5 | Return setting | rejected | Setting rewrite plus watch-setting write-back on categories 12 and 13 [DEC] |
+| 6 | Stopwatch reconnect | rejected | Stopwatch branch on features 0x2B and 0x2C [DEC] |
+| 7 | Location indicator | rejected | Read feature 0x35 [DEC] |
+| 8 | Mission log | rejected | Mission log branch [DEC] |
+| 9 | Pairing, not part-time | accepted | Same as kind 0 [DEC] |
+| 10 | Reconnect, not part-time | accepted | Same as kind 1 [DEC] |
+| 11 | Find me, not part-time | rejected | Wait for a service discovery signal [DEC] |
+| 17 | Fish log | rejected | Fish log transfer on category 37 [DEC] |
+| 128 | Reconnect after BLE update | rejected | AirData write first [DEC] |
 
-SETTING_FOR_BLE 0x11 byte layout [DEC]:
+Kinds 12, 13 and 14 exist as constants but have no branch in this handler. They fall through to the default second half, which skips the setting read [DEC][?].
 
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 1 | Call alert bits 6 to 7, mail alert bits 2 to 3, others alert bits 0 to 1 |
-| 1 | 1 | Calendar alert bits 6 to 7 |
-| 2 | 1 | SNS alert bits 4 to 5 |
-| 3 | 1 | Vibration pattern bits 0 to 3, alarm sound bits 4 to 7 |
-| 4 | 1 | Bit 6 animation (cleared means enabled), bit 3 disable MTU request, bit 2 iBeacon advert |
-| 5 to 6 | 2 | Connection interval LE16 in 1.25 ms units |
-| 7 to 8 | 2 | Slave latency LE16 |
-| 9 | 1 | Termination: 0 terminate, 3 terminate and advertise again |
-| 10 | 1 | Availability flags, bits 0x40 and 0x80 |
-| 11 | 1 | Auto-reconnect hour, bit 7 set means disabled |
-| 12 | 1 | Auto-reconnect minute |
-| 13 | 1 | Connecting period |
-
-Alert values are 0 display only, 1 sound, 2 vibration, 3 both [DEC]. Offsets 11 to 13 match family 32 captures [HW: family 32]. Bulk transfers use characteristic 26eb0023 (DRSP) for control and 26eb0024 (CONVOY) for data [DEC][HW: families 22, 32].
+- Kinds 9 and 10 are accepted on new connect although this family is part-time link [DEC][?].
 
 ## Capability matrix
 
@@ -211,6 +212,34 @@ Disabled flags, false for all eight models [DEC]:
 | isNeedCheckBatteryLevelBeforeUpdate | skipDEXSequence | isNeedPendingNotification |
 | isHTDSTWatchStateAndDSTSettingWatch | | |
 
+Family-index comparison shapes every flag. isEqualsModel(X) compares family indices, so a flag named after one model covers its whole family, and only exact model comparisons create per-model differences [DEC].
+
+- Alarm, timer, exercise and notification setting flags are all false for this family, so those features are absent from the connect sequence [DEC].
+
+## Payload layouts
+
+SETTING_FOR_BLE 0x11 byte layout [DEC]:
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | Call alert bits 6 to 7, mail alert bits 2 to 3, others alert bits 0 to 1 |
+| 1 | 1 | Calendar alert bits 6 to 7 |
+| 2 | 1 | SNS alert bits 4 to 5 |
+| 3 | 1 | Vibration pattern bits 0 to 3, alarm sound bits 4 to 7 |
+| 4 | 1 | Bit 6 animation (cleared means enabled), bit 3 disable MTU request, bit 2 iBeacon advert |
+| 5 to 6 | 2 | Connection interval LE16 in 1.25 ms units |
+| 7 to 8 | 2 | Slave latency LE16 |
+| 9 | 1 | Termination: 0 terminate, 3 terminate and advertise again |
+| 10 | 1 | Availability flags, bits 0x40 and 0x80 |
+| 11 | 1 | Auto-reconnect hour, bit 7 set means disabled |
+| 12 | 1 | Auto-reconnect minute |
+| 13 | 1 | Connecting period |
+
+Alert values are 0 display only, 1 sound, 2 vibration, 3 both [DEC]. Offsets 11 to 13 match family 32 captures [HW: family 32].
+
+- Day-of-week encoding conflicts between sources. Decompiled code writes Monday 1 to Sunday 7, family 32 captures agree, and family 22 captures show Sunday 0 to Saturday 6 [DEC][HW: families 22, 32][?].
+- The LOCATION_AND_RADIO_INFORMATION 0x24 payload layout is not recovered [?].
+
 ## Bulk transfers
 
 The only bulk receive in the connect sequence is the analytics transfer on DRSP category 5 [DEC].
@@ -235,47 +264,36 @@ Kind 5 return-setting uses DRSP categories 12 (read watch setting) and 13 (write
 
 No lifelog, exercise or step-log receive runs on connect for this family. Every log-receive-on-connect flag is false [DEC]. Sibling captures show XOR-0xFF CONVOY payloads with a LE16 length prefix for step data on family 22, and plain concatenation on family 32 [HW: families 22, 32][?].
 
-Hardware captures of the category 5 transfer on OCW-S5000 are needed. [?]
+- The analytics transfer commits on every new connect and only peeks on reconnect. Its payload contents are unknown [DEC][?].
+- The decompiled DRSP packet builder shows an array-fill artifact. The 5-byte format rests on sibling-family captures [DEC][HW: families 22, 32][?].
+- The CRC-16 polynomial for CONVOY blocks lives in a native library and is not recovered [?].
+- Analytics upload to a cloud endpoint is gated by a usage-area preference and a data-size check [DEC].
 
-## Connection kinds
+## Bond behaviour
 
-The kind byte sits at payload byte 7 of BLE_FEATURES 0x10 and steers the whole session [DEC][HW: family 32].
+- The SMP pairing flag is false and the no-pairing flag is true, so a new connect writes APP_INFO without a system bond [DEC]. Whether these watches enforce bonding at OS level is unverified [?].
 
-| Kind | Meaning | New connect | Action in this family |
+## Differences between models
+
+Update server identifiers per model [DEC]:
+
+| Model | Watch soft number | DST data number | BLE firmware folder |
 |---|---|---|---|
-| 0 | Pairing | accepted | Full sequence with setting rewrite, analytics commit [DEC] |
-| 1 | Reconnect | accepted | Full sequence, analytics abort [DEC] |
-| 2 | Find me | rejected | Finish at once with find-me success [DEC] |
-| 3 | Automatic time | rejected | Skip the setting read, analytics abort once per day, time write without wait, disconnect [DEC] |
-| 4 | Get time | rejected | Skip the setting read, no analytics, time write without wait, disconnect [DEC] |
-| 5 | Return setting | rejected | Setting rewrite plus watch-setting write-back on categories 12 and 13 [DEC] |
-| 6 | Stopwatch reconnect | rejected | Stopwatch branch on features 0x2B and 0x2C [DEC] |
-| 7 | Location indicator | rejected | Read feature 0x35 [DEC] |
-| 8 | Mission log | rejected | Mission log branch [DEC] |
-| 9 | Pairing, not part-time | accepted | Same as kind 0 [DEC] |
-| 10 | Reconnect, not part-time | accepted | Same as kind 1 [DEC] |
-| 11 | Find me, not part-time | rejected | Wait for a service discovery signal [DEC] |
-| 17 | Fish log | rejected | Fish log transfer on category 37 [DEC] |
-| 128 | Reconnect after BLE update | rejected | AirData write first [DEC] |
-
-Kinds 12, 13 and 14 exist as constants but have no branch in this handler. They fall through to the default second half, which skips the setting read [DEC][?].
-
-## Quirks and open questions
-
-Family-index comparison shapes every flag. isEqualsModel(X) compares family indices, so a flag named after one model covers its whole family, and only exact model comparisons create per-model differences [DEC].
+| OCW-S5000, OCW-B1200, OCW-S6000, OCW-T5000 | 5603 | 5501 | 14585-01, file 01 |
+| OCW-S7000 | 5701 | 5501 | 14585-01, file 01 |
+| OCW-B1300, OCW-B1400 | 5597 | 5501 | undefined, returns 00-00 [?] |
+| OCW-S400 | 5728 | 5501 | 14585-01, file 01 |
 
 **OCW-B1300 sets the BLE firmware update flag while its firmware folder is undefined, and OCW-S400 maps to a firmware folder while its update flag is false [DEC][?].**
 
 - OCW-B1200 is the only model in the family without the automatic DST reply flag [DEC].
-- The SMP pairing flag is false and the no-pairing flag is true, so a new connect writes APP_INFO without a system bond [DEC]. Whether these watches enforce bonding at OS level is unverified [?].
-- Day-of-week encoding conflicts between sources. Decompiled code writes Monday 1 to Sunday 7, family 32 captures agree, and family 22 captures show Sunday 0 to Saturday 6 [DEC][HW: families 22, 32][?].
-- The analytics transfer commits on every new connect and only peeks on reconnect. Its payload contents are unknown [DEC][?].
-- The decompiled DRSP packet builder shows an array-fill artifact. The 5-byte format rests on sibling-family captures [DEC][HW: families 22, 32][?].
-- The CRC-16 polynomial for CONVOY blocks lives in a native library and is not recovered [?].
+
+## Verification status
+
+DEC marks in this document derive from the decompiled Casio software artifacts and cover the model list, handler routing, feature identifiers, the connect sequence, the connection kind table, the capability flags and the bulk transfer framing. HW marks name the captured sibling family, because community captures exist for families 22 and 32 only and no capture covers the eight models of this family. Hardware verification outstanding:
+
 - The battery raw scale to percent mapping is unknown. The low-battery threshold for this family is 18 [DEC][?].
-- The LOCATION_AND_RADIO_INFORMATION 0x24 payload layout is not recovered [?].
 - Expected MODULE_ID values per model are unverified [?].
-- Kinds 9 and 10 are accepted on new connect although this family is part-time link [DEC][?].
-- Alarm, timer, exercise and notification setting flags are all false for this family, so those features are absent from the connect sequence [DEC].
-- Analytics upload to a cloud endpoint is gated by a usage-area preference and a data-size check [DEC].
 - Hardware captures for OCW-S5000 covering the full handshake are needed. [?]
+
+Hardware captures of the category 5 transfer on OCW-S5000 are needed. [?]
