@@ -50,7 +50,7 @@ Additional services used during the session:
 | Casio immediate alert service | 26eb0005-b012-49a8-b1f8-394fb2032b0f | Find-me alert from watch, class 0x0A | [DEC] |
 | Tx power service | 00001804-0000-1000-8000-00805f9b34fb | Tx power level read during wait loop | [DEC] |
 
-## Feature class table
+## Feature and opcode table
 
 Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify.
 
@@ -97,7 +97,7 @@ The location-and-radio-information flag is enabled for all five models, and the 
 
 The capability flags gate out the notification manager, call and SMS alerts, heart rate, reminders, the user-profile feature, city-name access, tide data, exercise profile, stopwatch target time, program timer, and mode customisation. [DEC]
 
-## Connection sequence
+## Connect sequence
 
 The handler runs a message-driven state machine split into a shared first half and a family-specific second half. [DEC]
 
@@ -144,7 +144,7 @@ Kind 128 skips the name write and enters the AirData update directly. [DEC]
 
 Kinds 13 and 14 (auto-connect from sleep or link loss, not part-time) take a different path at step 8. Instead of the DST read, the handler runs the current-time-manager time update, which reads CURRENT_TIME_MANAGER class 0x39 and performs the time adjustment through the always-connect time server. The completion message then routes back through the kind 0 path. [DEC]
 
-### Branch behaviour by connection kind
+## Connection kinds
 
 | Kind | Meaning | New connect | Second half entry | Session end | Marks |
 |---|---|---|---|---|---|
@@ -257,6 +257,10 @@ GWF-A1000 falls through to the default usage-data version 3 because no explicit 
 
 The watch-soft model number method checks explicit model constants for MTG-B2000 and MRG-BF1000 before the family 25 index comparison, so those two models receive 5636 while OCW-P2000 and MRG-B2000 receive 5624. [DEC]
 
+## Payload layouts
+
+The recovered byte-level payload layouts for this family are listed inline in the feature and opcode table above. Layouts not recovered are noted in that table.
+
 ## Bulk transfers
 
 Bulk data moves through the DATA_REQUEST_SP control characteristic and the CONVOY data characteristic. [DEC]
@@ -286,7 +290,7 @@ The dive-data receive runs on connect for GWF-A1000, OCW-P2000 and MRG-BF1000 on
 
 No exercise, lifelog or operation-log receive runs on connect for this family. Every log-receive-on-connect flag except dive data is disabled. [DEC]
 
-## Bond flow
+## Bond behaviour
 
 SMP pairing is disabled for all five models. The no-pairing flag is also enabled. A new connect does not trigger the system bond flow. [DEC]
 
