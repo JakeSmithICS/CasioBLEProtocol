@@ -1,12 +1,10 @@
 # QW3599 family protocol map
 
+## Scope
+
 Family index 37 covers one model, GWF_300, with advertised contain-name "GWF-300". The dispatch mapping routes switch case 139 to the handler QW3599Handler [DEC]. The handler extends the shared all-features base handler, so the first half of the connect sequence is common with families 14 and 36 and only the second half is family-specific [DEC].
 
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
-
 Offset convention: feature message arrays carry the feature opcode at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
-
-## Scope
 
 | Model enum | Advertised contain-name | Family index | Handler switch case | Marks |
 |---|---|---|---|---|
@@ -31,9 +29,52 @@ The table lists the services and characteristics this family's connect flow touc
 
 The multiple-packed flag is true for this model, so the multiple channel activates when its CCC is written and the negotiated MTU is at least 185 bytes [DEC]. The handler reads the DST state through the multiple channel when it is active [DEC].
 
-## All-features tunnelling
+### All-features tunnelling
 
 The model flag for all-features tunnelling is set [DEC]. A read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0. A write sends opcode plus payload to ALL_FEAT with at most 20 bytes total. A notification whose first byte is 0xFF signals an error with the status in byte 1. Requests are serialised on one queue with a 10 second timeout each [DEC]. The multiple-packed variant packs several class reads into one request on MULTIPLE_ALL_REQ: byte 0 holds the request count, then each entry holds a class byte followed by its option bytes, with a 0x00 placeholder when no option exists [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW].
+
+## Feature and opcode table
+
+Dir uses R for read, W for write and N for notify. Payload offsets exclude the opcode byte.
+
+### Time and settings
+
+| ID | Name | Dir | Payload layout | Marks |
+|---|---|---|---|---|
+| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (1 = manual write from the connect flow) | [DEC] |
+| 0x11 | BLE_SETTINGS | R/W | Alert bitfields at 0 to 2, value at 3, flags at 4, auto-reconnect hour at 11 (bit 7 set means disabled), auto-reconnect minute at 12, connecting period at 13 | [DEC] |
+| 0x13 | BASIC | R/W | Layout shared with other all-features families, not decoded for this model [?] | [DEC][?] |
+| 0x15 | ALM_1 | R/W | Alarm records, layout not decoded for this model [?] | [DEC][?] |
+| 0x16 | ALM_2 | R/W | Alarm records, layout not decoded for this model [?] | [DEC][?] |
+| 0x18 | TMR | R/W | Countdown timer, flag is true. Layout not decoded [?] | [DEC][?] |
+
+On connect the client rewrites BLE_SETTINGS as follows [DEC]. Payload bytes 0 to 2 are set to 0x0A, or to 0x0F when the Qualcomm BT5.0 correction applies. Payload byte 3 is set to 0x06. Payload byte 4 clears bit 0x04 and clears bit 0x08, because the all-file AirData flag is true and the MTU-request-disable flag is false. Invalid auto-reconnect hour or minute values at payload offsets 11 and 12 are replaced with the default 00:30, and the hour bit 7 acts as the schedule disable flag. The connection-interval bytes stay unchanged because the read-connection-interval flag is true [DEC].
+
+### World time and DST
+
+| ID | Name | Dir | Payload layout | Marks |
+|---|---|---|---|---|
+| 0x1D | DST_WATCH_STATE | R/W | 14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic. City value 0xFFFF marks an empty slot | [DEC] |
+| 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5 | [DEC] |
+| 0x1F | CITY_NAME | R/W | City name access flag is true, and the three-letter city code flag is true. Layout not decoded here [?] | [DEC][?] |
+| 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | Read before the DST state write when the multiple channel is active. Layout not decoded here [?] | [DEC][?] |
+
+The DST layouts above match the shared all-features layout documented with hardware captures in the qw3552 family map (trrrst-watch project, F-B100W) [HW]. Whether this model's firmware uses the identical layout is unverified [?]. The timezone-library address variant for this model is the QW5713 variant rather than the QW5501 variant used by families 11, 14 and 36 [DEC].
+
+### Identity and status
+
+| ID | Name | Dir | Payload layout | Marks |
+|---|---|---|---|---|
+| 0x10 | BLE_FEATURES | R | Bytes 0 to 6 opaque, byte 7 holds the connection kind | [DEC] |
+| 0x20 | VERSION_INFO | R | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
+| 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (value 2). A reconnect read must match the stored identifier | [DEC] |
+| 0x23 | WATCH_NAME | R/W | 19 bytes, UTF-8, zero-padded | [DEC] |
+| 0x26 | MODULE_ID | R | Module identifier as a hex string | [DEC] |
+| 0x28 | WATCH_COND | R/N | Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3 (value 1 means data wanted), MTU u16le at 4, log-data status at 6, modified flags at 7, lifelog status at 8 | [DEC] |
+
+### Features this family does not use
+
+The capability flags gate out the notification manager, heart rate, reminders, the user-profile feature 0x45, tide data, swim data, mode customisation, exercise profile, program timer, stopwatch target time, map data, GPS firmware and the leap-second write [DEC].
 
 ## Connect sequence
 
@@ -76,6 +117,8 @@ Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 2. Kind 128
 9. Write CURRENT_TIME, opcode 0x09, with the 10-byte time payload and reason byte 0x01. Kinds 3 and 4 use the no-wait-response variant, other kinds wait for the write response [DEC].
 10. Kinds 3 and 4 end the session with a disconnect status. Other kinds sleep 1000 ms and then finish [DEC].
 
+## Connection kinds
+
 ### Branch behaviour by connection kind
 
 | Kind | Meaning | New connect | Second half entry | Session end | Marks |
@@ -91,49 +134,6 @@ Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 2. Kind 128
 | 128 | Reconnect after BLE update | rejected | step 5 | 1000 ms wait | [DEC] |
 
 Kinds 6, 7, 8, 11 and 17 select dedicated tasks in the shared base handler. No capability flag for those features is set for this model, so these kinds should not occur [DEC][?].
-
-## Feature table
-
-Dir uses R for read, W for write and N for notify. Payload offsets exclude the opcode byte.
-
-### Time and settings
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (1 = manual write from the connect flow) | [DEC] |
-| 0x11 | BLE_SETTINGS | R/W | Alert bitfields at 0 to 2, value at 3, flags at 4, auto-reconnect hour at 11 (bit 7 set means disabled), auto-reconnect minute at 12, connecting period at 13 | [DEC] |
-| 0x13 | BASIC | R/W | Layout shared with other all-features families, not decoded for this model [?] | [DEC][?] |
-| 0x15 | ALM_1 | R/W | Alarm records, layout not decoded for this model [?] | [DEC][?] |
-| 0x16 | ALM_2 | R/W | Alarm records, layout not decoded for this model [?] | [DEC][?] |
-| 0x18 | TMR | R/W | Countdown timer, flag is true. Layout not decoded [?] | [DEC][?] |
-
-On connect the client rewrites BLE_SETTINGS as follows [DEC]. Payload bytes 0 to 2 are set to 0x0A, or to 0x0F when the Qualcomm BT5.0 correction applies. Payload byte 3 is set to 0x06. Payload byte 4 clears bit 0x04 and clears bit 0x08, because the all-file AirData flag is true and the MTU-request-disable flag is false. Invalid auto-reconnect hour or minute values at payload offsets 11 and 12 are replaced with the default 00:30, and the hour bit 7 acts as the schedule disable flag. The connection-interval bytes stay unchanged because the read-connection-interval flag is true [DEC].
-
-### World time and DST
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x1D | DST_WATCH_STATE | R/W | 14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic. City value 0xFFFF marks an empty slot | [DEC] |
-| 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5 | [DEC] |
-| 0x1F | CITY_NAME | R/W | City name access flag is true, and the three-letter city code flag is true. Layout not decoded here [?] | [DEC][?] |
-| 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | Read before the DST state write when the multiple channel is active. Layout not decoded here [?] | [DEC][?] |
-
-The DST layouts above match the shared all-features layout documented with hardware captures in the qw3552 family map (trrrst-watch project, F-B100W) [HW]. Whether this model's firmware uses the identical layout is unverified [?]. The timezone-library address variant for this model is the QW5713 variant rather than the QW5501 variant used by families 11, 14 and 36 [DEC].
-
-### Identity and status
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x10 | BLE_FEATURES | R | Bytes 0 to 6 opaque, byte 7 holds the connection kind | [DEC] |
-| 0x20 | VERSION_INFO | R | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
-| 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (value 2). A reconnect read must match the stored identifier | [DEC] |
-| 0x23 | WATCH_NAME | R/W | 19 bytes, UTF-8, zero-padded | [DEC] |
-| 0x26 | MODULE_ID | R | Module identifier as a hex string | [DEC] |
-| 0x28 | WATCH_COND | R/N | Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3 (value 1 means data wanted), MTU u16le at 4, log-data status at 6, modified flags at 7, lifelog status at 8 | [DEC] |
-
-### Features this family does not use
-
-The capability flags gate out the notification manager, heart rate, reminders, the user-profile feature 0x45, tide data, swim data, mode customisation, exercise profile, program timer, stopwatch target time, map data, GPS firmware and the leap-second write [DEC].
 
 ## Capability matrix
 
@@ -305,11 +305,15 @@ The QW3599 log receive flag routes this model to its own log receiver in the con
 
 The DST-state watch flag is true for this model. When a time write would change the home-city DST state, the time service refuses the write with status 4097 (need reconnect) and the configuration requests a reconnect instead of failing [DEC].
 
+## Payload layouts
+
+The DRSP request packet from the phone is 5 bytes: command at 0 (0 = start, 3 = abort, 4 = end and commit), category at 1, length u24le at 2 to 4 [DEC]. The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4 and unit u16le at 5 to 6 [DEC].
+
 ## Bulk transfers
 
 Bulk data moves through the DRSP control characteristic 26eb0023-b012-49a8-b1f8-394fb2032b0f and the CONVOY data characteristic 26eb0024-b012-49a8-b1f8-394fb2032b0f [DEC].
 
-The DRSP request packet from the phone is 5 bytes: command at 0 (0 = start, 3 = abort, 4 = end and commit), category at 1, length u24le at 2 to 4 [DEC]. The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4 and unit u16le at 5 to 6 [DEC]. CONVOY notifications carry raw payload blocks which the receiver concatenates until the announced length arrives [DEC]. A two-byte CONVOY notification with bytes 03 00 cancels the transfer [DEC]. The DRSP write timeout sits at 20 seconds [DEC]. The same mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes [HW]. No CRC check appears in the decompiled receive path for the transfer types this family uses [DEC][?].
+CONVOY notifications carry raw payload blocks which the receiver concatenates until the announced length arrives [DEC]. A two-byte CONVOY notification with bytes 03 00 cancels the transfer [DEC]. The DRSP write timeout sits at 20 seconds [DEC]. The same mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes [HW]. No CRC check appears in the decompiled receive path for the transfer types this family uses [DEC][?].
 
 ### Transfers this family runs
 
@@ -331,13 +335,15 @@ The family has one model, so there are no intra-family differences. Dispatch cas
 
 ## Verification status
 
+Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
+
 [DEC] items: the model-to-family mapping, the dispatch case, the two-half connect sequence with all branch points, the SMP bond step, the BLE_SETTINGS rewrite bytes, the CURRENT_TIME payload and its DST-state refusal path, the APP_INFO payload, the WATCH_COND offsets, the VERSION_INFO offsets, the multiple-packed DST read request bytes, every capability flag value, the update-server table entries, the transfer categories and timeout types.
 
 [HW] items: none for this model. The all-features tunnel and the DRSP/CONVOY mechanism were captured on other families' hardware only (trrrst-watch on F-B100W, dakk protocol notes on GBD-200) [HW]. The DST_WATCH_STATE and DST_SETTING layouts were captured on F-B100W hardware and are cited from the qw3552 family map [HW].
 
 [?] items: every payload layout marked not decoded above, the MODULE_ID value, the battery raw scale, the dive-data payload layout, the QW3599 log receive format, the usage-statistics version 20 payload layout, whether kinds 6, 7, 8, 11 and 17 can occur, and the exact bond enforcement behaviour of a real watch.
 
-## Open questions
+### Open questions
 
 1. The dive-data (category 0x38) payload layout is not recovered [?].
 2. The usage-statistics version 20 payload layout is not recovered [?].
