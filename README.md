@@ -1,76 +1,49 @@
 # CasioBLEProtocol
 
-> **Work in progress.** This repository documents the Bluetooth Low Energy (BLE)
-> protocol used by Casio connected watches, reverse engineered from the official
-> CASIO WATCHES Android app (v4.7.0) and corroborated by open-source community
-> projects. Content is added incrementally — see [Status](#status) below.
+Reference for the Bluetooth Low Energy protocol used by Casio connected watches. Independent research, not affiliated with Casio. Content is added in stages. See Status.
 
-A companion reference for anyone building their own companion app for a Casio
-watch — especially privacy-focused, fully-offline apps that don't want Casio's
-cloud services, analytics, or account system.
-
----
-
-## How this repo is organised
-
-Casio watches don't each have a unique protocol. The official app groups its
-~139 supported models into **families** that share a connection handler, and
-watches in the same family speak (almost) the same protocol. This repo mirrors
-that structure so you can find your watch quickly:
+## Repository layout
 
 ```
-├── README.md                 ← you are here: overview + navigation
-├── docs/                     ← protocol layers shared by ALL watches
-│   ├── core-transport.md     ← GATT services/characteristics, All-Features
-│   │                          tunneling, DRSP/CONVOY bulk transfers, errors
-│   ├── connection-kinds.md   ← the "why did the watch connect" byte and the
-│   │                          session shapes it triggers
-│   ├── feature-catalog.md    ← every feature ID and its payload byte layout
-│   └── sources.md            ← where this knowledge comes from + verification levels
-└── families/                 ← one directory per protocol family
-    ├── INDEX.md              ← every supported model → its family → its doc
+├── README.md                 overview and navigation
+├── docs/                     protocol layers shared by all watches
+│   ├── core-transport.md     GATT structure, message tunneling, bulk transfers
+│   ├── connection-kinds.md   connection reason byte and session shapes
+│   ├── feature-catalogue.md    feature IDs and payload byte layouts
+│   └── sources.md            provenance and verification marks
+└── families/                 one directory per protocol family
+    ├── INDEX.md              model to family to document links
+    ├── index.json            machine-readable model mapping
     └── <family-slug>/
-        └── protocol.md       ← that family's complete map: handshake, features,
-                                 payloads, quirks, capability flags
+        └── protocol.md       handshake, features, payloads, capability flags
 ```
 
-**Finding your watch:** open [`families/INDEX.md`](families/INDEX.md), search for
-your model name (e.g. `F-B100W`), follow the link to its family's `protocol.md`,
-then read [`docs/core-transport.md`](docs/core-transport.md) for the shared
-transport layer that every family doc assumes.
+Watches in the same family share a connection handler and speak almost the same protocol. The family documents mirror that grouping.
 
-## Conventions used in every document
+## Find your watch
 
-- **Message arrays include the feature opcode at index 0** (matching what a
-  BLE notification delivers). Where the official app's code documents
-  "payload offset N", the message byte is at `N + 1`.
-- Multi-byte integers are **little-endian** unless stated otherwise.
-- Verification levels are marked per claim:
-  - **[HW]** — verified on real hardware (community captures / HCI logs)
-  - **[APP]** — derived from the official app's decompiled code
-  - **[?]** — inferred or unverified on the specific model
+Open [families/INDEX.md](families/INDEX.md) and search for the model name, for example `F-B100W`. Follow the link to the family protocol map. Read [docs/core-transport.md](docs/core-transport.md) for the transport layer that every family document assumes. The project wiki has one page per watch model, and each page links to the relevant family protocol map.
+
+## Conventions
+
+- Message arrays include the feature opcode at index 0. A payload offset of N in a layout table means message byte N + 1.
+- Multi-byte integers are little-endian unless stated otherwise.
+- Verification marks: [HW] verified on real hardware, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified on the specific model.
 
 ## Status
 
 | Area | State |
 |---|---|
-| Core transport (`docs/`) | 🚧 in progress |
-| Feature catalog (`docs/feature-catalog.md`) | 🚧 in progress |
-| Family maps (`families/`) | 🚧 in progress — see [families/INDEX.md](families/INDEX.md) |
-| F-B100W family (family 32, QW3552) | ✅ mapped (hardware-verified) |
+| Model index, 141 models to 34 handlers | complete |
+| Family protocol maps | in progress, see [families/INDEX.md](families/INDEX.md) |
+| Core transport documents | in progress |
+| Feature catalogue | in progress |
+| F-B100W family (family 32, QW3552) | complete, hardware-verified |
 
-## Sources & attribution
+## Provenance
 
-See [`docs/sources.md`](docs/sources.md). In short: the official CASIO WATCHES
-app (decompiled), the open-source projects
-[taxmeifyoucan/trrrst-watch](https://github.com/taxmeifyoucan/trrrst-watch),
-[dakk/casio-gshock-bt-proto](https://github.com/dakk/casio-gshock-bt-proto),
-[izivkov/gshock_api](https://github.com/izivkov/gshock_api) and community
-reverse-engineering notes. This repo is an independent research reference and
-is not affiliated with Casio.
+See [docs/sources.md](docs/sources.md). Protocol knowledge is drawn from decompiled Casio software artifacts and corroborating open-source protocol implementations.
 
-## License
+## Licence
 
-Documentation is provided as a research reference. Protocol knowledge itself is
-not copyrightable, but the written documents are © their contributors. If you
-reuse this material, credit the sources listed in `docs/sources.md`.
+Documentation is provided as a research reference. Protocol knowledge itself is not copyrightable, but the written documents are copyright their contributors. Credit the sources listed in `docs/sources.md` when you reuse this material.
