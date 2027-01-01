@@ -1,12 +1,8 @@
-# gshocktypeb family protocol map
-
-Protocol family 2, connection handler GshockTypeBHandler. Two watch models share one handler. The connect sequence extends the family 1 pattern with the Casio Watch Features Service: a setting read and write, a key commander destination write, an immediate alert write and a DST flag update.
-
-Verification marks: [DEC] from the decompiled Casio software artifacts, [HW] confirmed by community hardware projects, [?] not recovered or needing hardware verification. No community project covers family 2 hardware, so every statement about these models rests on the decompiled artifacts alone. Community captures exist for family 32 (the trrrst-watch project, F-B100W) and family 22 (the dakk protocol notes, GBD-200) and are cited only where they corroborate shared mechanisms.
-
-Offset convention: payload offsets in tables exclude any opcode or command byte that precedes them. Multi-byte integers are little-endian unless a table says otherwise.
+# GshockTypeB family protocol map
 
 ## Scope
+
+Protocol family 2, connection handler GshockTypeBHandler. Two watch models share one handler. The connect sequence extends the family 1 pattern with the Casio Watch Features Service: a setting read and write, a key commander destination write, an immediate alert write and a DST flag update.
 
 Family index 2 groups two models under the handler GshockTypeBHandler. The handler factory routes both models to one implementation through dispatch cases 3 and 4. [DEC]
 
@@ -52,11 +48,11 @@ The configuration handler requires every service in its primary list to be prese
 
 The Setting for BLE, Destination of Key Commander and DST Flag accesses go to their characteristics directly. If the watch also exposes the All Features characteristic 26eb002d, the client attaches its tunnelling server and the same accesses tunnel as class 0x11, 0x19 and a direct read respectively. Family 2 watches are not expected to expose that characteristic. [DEC][?]
 
-## Command summary
+## Feature and opcode table
 
 | Command | Characteristic | Direction | Payload | Marks |
 |---|---|---|---|---|
-| Read setting for BLE | CWFS Setting for BLE | read | response payload below | [DEC] |
+| Read setting for BLE | CWFS Setting for BLE | read | response payload in Payload layouts | [DEC] |
 | Write setting for BLE | CWFS Setting for BLE | write, no response | modified read value | [DEC] |
 | Write link loss alert level | LLS Alert Level | write, no response | 1 byte: 0 no alert, 1 mild, 2 high | [DEC] |
 | Write discover request | IAS Alert Level | write, with response | 1 byte: F4 | [DEC] |
@@ -66,10 +62,10 @@ The Setting for BLE, Destination of Key Commander and DST Flag accesses go to th
 | Enable request notifications | CVSS A Not W Req Not CCC | write | 01 00 | [DEC] |
 | Enable common setting notifications | CVSS A Not Com Set Not CCC | write | 01 00 | [DEC] |
 | Write key commander destination | CWFS Destination of Key Commander | write, no response | UTF-8 music control target name bytes | [DEC] |
-| Write current time | CCTS Current Time | write, no response | 10 bytes, layout below | [DEC] |
+| Write current time | CCTS Current Time | write, no response | 10 bytes, layout in Payload layouts | [DEC] |
 | Write local time information | CCTS Local Time Information | write, no response | 2 bytes | [DEC] |
 | Write virtual server features | CVSS Virtual Server Feature | write, no response | 2 bytes: flags, 00 | [DEC] |
-| Read DST flag | CWFS DST Flag | read | response payload below | [DEC] |
+| Read DST flag | CWFS DST Flag | read | response payload in Payload layouts | [DEC] |
 | Write DST flag | CWFS DST Flag | write, no response | modified read value | [DEC] |
 | Watch request notification | CVSS A Not W Req Not | notify | 3 bytes: service id u16le, request type | [DEC] |
 
@@ -98,58 +94,9 @@ The handler runs a message driven state machine. New connections and reconnectio
 
 Each request step carries a 20 second response timeout except the setting read and write at 10 seconds. The final wait after step 13 uses 60 seconds. [DEC]
 
-### BLE setting payload
+## Connection kinds
 
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 1 | Alert bitfield: bits 0 to 1 other alerts, bits 2 to 3 mail, bits 6 to 7 calls |
-| 1 | 1 | Alert bitfield: bits 6 to 7 calendar |
-| 2 | 1 | Alert bitfield: bits 4 to 5 SNS |
-| 3 | 1 | Low nibble vibration pattern, high nibble alarm pattern |
-| 4 | 1 | Flags, bit 0x04 and bit 0x08 among them |
-| 5 | 2 | Connection interval u16le in 1.25 ms units |
-| 7 | 2 | Slave latency u16le |
-| 9 | 1 | Termination: 0 disconnect, 3 disconnect and advertise |
-| 10 | 1 | Bit 0x40 availability confirmation enable, bit 0x80 confirmation data |
-| 17 | 1 | Auto reconnect hour, bit 7 set means disabled |
-| 18 | 1 | Auto reconnect minute |
-| 19 | 1 | Connecting period |
-
-The auto reconnect offsets 17, 18 and 19 apply because this family does not use feature tunnelling. Tunnelled models use offsets 11, 12 and 13 instead. [DEC] The connect write changes only bytes 5 to 8 for this family. The generic write path also recalculates the auto reconnect hour and minute to avoid collisions with other registered watches, spreading sessions evenly across the day. [DEC]
-
-### DST flag payload
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 3 | City code, three ASCII characters |
-| 3 | 1 | Timezone as a signed byte, the value 0x80 reads as 0 |
-| 4 | 13 | Summer time bitfield, city index i at byte (i / 8) + 4 bit (i mod 8) |
-
-The read value must hold at least 17 bytes or the update is skipped. [DEC]
-
-### Current time payload
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 2 | Year u16le |
-| 2 | 1 | Month, 1 to 12 |
-| 3 | 1 | Day of month |
-| 4 | 1 | Hour |
-| 5 | 1 | Minute |
-| 6 | 1 | Second |
-| 7 | 1 | Day of week, 1 Monday to 7 Sunday |
-| 8 | 1 | Fraction, milliseconds x 256 / 1000 |
-| 9 | 1 | Adjust reason: 0 none, 1 manual, 4 timezone change, 8 DST |
-
-The time value is computed in the home city timezone taken from the bundled city data, with the DST offset added when the city observes summer time. [DEC] The byte layout matches the current time payload confirmed on family 32 hardware by the trrrst-watch community project. [HW: trrrst-watch, F-B100W]
-
-## Session pairing and bonding
-
-The setting write at step 4 is followed by a bond state check. When the watch is unbonded, the pairing task runs: it polls the bond state every 300 ms, calls the system bond API once, waits up to 30 polls (9 seconds) for the bond to complete, then continues the sequence at step 5. A watch that reports the pairing error status during the setting write makes the listener wait rather than fail. [DEC] The family flag isNoPairing is false, which enables this task. [DEC]
-
-The system bond API call is enabled unconditionally in the reviewed build. [DEC] Whether GB-5600B and GB-6900B hardware accepts legacy bonding and what pin or confirmation it requires is not recovered. [?]
-
-The service discovery manager characteristic ffffff47-0000-1000-8000-00805f9b34fb can also carry a pairing request from the watch: command 2 makes the client write the mild alert level to the link loss characteristic instead of bonding, because the family flag isPairingInsteadOfLlsAl is false. [DEC]
+No connection kind branching exists in this family. New connections and reconnections run the same sequence because the handler reads no identification characteristic. [DEC]
 
 ## Capability matrix
 
@@ -234,11 +181,68 @@ Every flag below evaluates false for both family 2 models. [DEC]
 
 The flag isSendAWSFromUsageArea combines isSendAnalyticsForAWS with a stored area preference and is false for this family because the base flag is false. [DEC]
 
+## Payload layouts
+
+Offset convention: payload offsets in tables exclude any opcode or command byte that precedes them. Multi-byte integers are little-endian unless a table says otherwise.
+
+### BLE setting payload
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | Alert bitfield: bits 0 to 1 other alerts, bits 2 to 3 mail, bits 6 to 7 calls |
+| 1 | 1 | Alert bitfield: bits 6 to 7 calendar |
+| 2 | 1 | Alert bitfield: bits 4 to 5 SNS |
+| 3 | 1 | Low nibble vibration pattern, high nibble alarm pattern |
+| 4 | 1 | Flags, bit 0x04 and bit 0x08 among them |
+| 5 | 2 | Connection interval u16le in 1.25 ms units |
+| 7 | 2 | Slave latency u16le |
+| 9 | 1 | Termination: 0 disconnect, 3 disconnect and advertise |
+| 10 | 1 | Bit 0x40 availability confirmation enable, bit 0x80 confirmation data |
+| 17 | 1 | Auto reconnect hour, bit 7 set means disabled |
+| 18 | 1 | Auto reconnect minute |
+| 19 | 1 | Connecting period |
+
+The auto reconnect offsets 17, 18 and 19 apply because this family does not use feature tunnelling. Tunnelled models use offsets 11, 12 and 13 instead. [DEC] The connect write changes only bytes 5 to 8 for this family. The generic write path also recalculates the auto reconnect hour and minute to avoid collisions with other registered watches, spreading sessions evenly across the day. [DEC]
+
+### DST flag payload
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 3 | City code, three ASCII characters |
+| 3 | 1 | Timezone as a signed byte, the value 0x80 reads as 0 |
+| 4 | 13 | Summer time bitfield, city index i at byte (i / 8) + 4 bit (i mod 8) |
+
+The read value must hold at least 17 bytes or the update is skipped. [DEC]
+
+### Current time payload
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 2 | Year u16le |
+| 2 | 1 | Month, 1 to 12 |
+| 3 | 1 | Day of month |
+| 4 | 1 | Hour |
+| 5 | 1 | Minute |
+| 6 | 1 | Second |
+| 7 | 1 | Day of week, 1 Monday to 7 Sunday |
+| 8 | 1 | Fraction, milliseconds x 256 / 1000 |
+| 9 | 1 | Adjust reason: 0 none, 1 manual, 4 timezone change, 8 DST |
+
+The time value is computed in the home city timezone taken from the bundled city data, with the DST offset added when the city observes summer time. [DEC] The byte layout matches the current time payload confirmed on family 32 hardware by the trrrst-watch community project. [HW: trrrst-watch, F-B100W]
+
 ## Bulk transfers
 
 None. The bulk transfer server is created only for models with the usage statistics flag, which is false for family 2, and the handler issues no data request writes. [DEC] The DRSP and CONVOY transfer mechanism is confirmed on other families' hardware: the trrrst-watch project on family 32 and the dakk protocol notes on family 22. [HW: trrrst-watch, dakk-protocol.md]
 
-## Model differences
+## Bond behaviour
+
+The setting write at step 4 is followed by a bond state check. When the watch is unbonded, the pairing task runs: it polls the bond state every 300 ms, calls the system bond API once, waits up to 30 polls (9 seconds) for the bond to complete, then continues the sequence at step 5. A watch that reports the pairing error status during the setting write makes the listener wait rather than fail. [DEC] The family flag isNoPairing is false, which enables this task. [DEC]
+
+The system bond API call is enabled unconditionally in the reviewed build. [DEC] Whether GB-5600B and GB-6900B hardware accepts legacy bonding and what pin or confirmation it requires is not recovered. [?]
+
+The service discovery manager characteristic ffffff47-0000-1000-8000-00805f9b34fb can also carry a pairing request from the watch: command 2 makes the client write the mild alert level to the link loss characteristic instead of bonding, because the family flag isPairingInsteadOfLlsAl is false. [DEC]
+
+## Differences between models
 
 No protocol differences exist between GSHOCK_TYPE_B_2KEY and GSHOCK_TYPE_B_3KEY. Both share model index 2, the same handler and identical capability flag values. GSHOCK_TYPE_B_3KEY answers to two advertised names, GB-6900B and GB-X6900B, which is the only model level difference in the family. [DEC]
 
@@ -246,11 +250,11 @@ Compared with family 1, the family 2 handler adds the Casio Watch Features Servi
 
 ## Verification status
 
+Verification marks: [DEC] from the decompiled Casio software artifacts, [HW] confirmed by community hardware projects, [?] not recovered or needing hardware verification. No community project covers family 2 hardware, so every statement about these models rests on the decompiled artifacts alone. Community captures exist for family 32 (the trrrst-watch project, F-B100W) and family 22 (the dakk protocol notes, GBD-200) and are cited only where they corroborate shared mechanisms.
+
 - [DEC] All content: handler structure, service list, connect sequence, payload layouts, capability flags, pairing behaviour. Derived from the decompiled Casio software artifacts.
 - [HW] The current time payload layout and the general request notification mechanism are corroborated by community projects on other families: trrrst-watch for family 32, the dakk protocol notes for family 22. No community project covers family 2 models.
 - [?] Watch side behaviour of every step. The music control target name string written to the key commander destination. The pin or confirmation flow of legacy bonding. The consumers of the work speed and application control flags. Whether family 2 hardware exposes the All Features characteristic.
-
-## Quirks and open questions
 
 ### Quirks
 
