@@ -21,7 +21,7 @@ The advertised name carries the prefix "CASIO " before the contain-name, for exa
 
 This handler runs the most complex second half of the four families in this set. It adds a mission-log read, an altitude transfer, a DEX block exchange, an altimeter correction and a mode-customise read on top of the shared sequence. [DEC]
 
-## Connection sequence
+## GATT services and characteristics
 
 All feature access tunnels through two characteristics on the primary service 26eb000d-b012-49a8-b1f8-394fb2032b0f. [DEC]
 
@@ -34,6 +34,60 @@ All feature access tunnels through two characteristics on the primary service 26
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel | [DEC] |
 
 The tunnelling rules, error format, timeouts and CCC descriptor usage match the shared transport document. This family does not use the multiple-packed variant of the tunnelling. [DEC]
+
+## Feature and opcode table
+
+Dir uses R for read, W for write and N for notify.
+
+### Time and settings
+
+| ID | Name | Dir | Notes | Marks |
+|---|---|---|---|---|
+| 0x09 | CURRENT_TIME | W | | [DEC] |
+| 0x11 | BLE_SETTINGS | R/W | | [DEC] |
+| 0x13 | BASIC | R/W | | [DEC] |
+| 0x15 | ALM_1 | R/W | | [DEC] |
+| 0x16 | ALM_2 | R/W | | [DEC] |
+| 0x18 | TMR | R/W | | [DEC] |
+| 0x59 | SETTING_FOR_MODE_CUSTOMIZE_3 | R/W | Third mode customise setting. Read on kinds 0, 1 and 5 after the DEX sequence. Layout not recovered | [DEC][?] |
+
+### World time and DST
+
+| ID | Name | Dir | Notes | Marks |
+|---|---|---|---|---|
+| 0x1D | DST_WATCH_STATE | R/W | | [DEC] |
+| 0x1E | DST_SETTING | R/W | | [DEC] |
+| 0x1F | CITY_NAME | R/W | Enabled in this family. Read takes a unit byte after the feature ID. Byte layout not recovered | [DEC][?] |
+| 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | Enabled in this family with the high-accuracy variant. Read takes a unit byte after the feature ID. Byte layout not recovered | [DEC][?] |
+
+The location-and-radio-information flag is enabled for this family through the family-index comparison. The high-accuracy variant flag is also enabled, which selects a higher-accuracy location source. [DEC] The handler reads this feature before writing DST_WATCH_STATE on models that set the ordering flag, but this family does not set that ordering flag. [DEC] The payload layout is not recovered. [?]
+
+The WT5City flag is disabled for this family, so the DST state write uses the default creator rather than the five-city variant. [DEC]
+
+### Sensor and mission features
+
+| ID | Name | Dir | Notes | Marks |
+|---|---|---|---|---|
+| 0x2F | SETTING_FOR_SENSOR | R/W | | [DEC] |
+| 0x36 | CORRECT_SENSOR | R/W/N | | [DEC] |
+| 0x37 | MISSION_LOG | R/W | | [DEC] |
+
+### Identity and status
+
+| ID | Name | Dir | Notes | Marks |
+|---|---|---|---|---|
+| 0x10 | BLE_FEATURES | R | | [DEC] |
+| 0x20 | VERSION_INFO | R | | [DEC] |
+| 0x22 | APP_INFO | R/W | | [DEC] |
+| 0x23 | WATCH_NAME | R/W | | [DEC] |
+| 0x26 | MODULE_ID | R | | [DEC] |
+| 0x28 | WATCH_COND | R/N | | [DEC] |
+
+### Features this family does not use
+
+The capability flags gate out the notification manager, call and SMS alerts, heart rate, GPS map data, reminders, the user-profile feature 0x45, the exercise-profile feature 0x2D, tide data, swim data, the program timer and the stopwatch target time. [DEC]
+
+## Connect sequence
 
 ### New connection
 
@@ -71,6 +125,27 @@ A registered watch takes a shorter first half before the shared second half. [DE
 
 Kind 128 skips the name write and enters the AirData update directly. [DEC]
 
+## Connection kinds
+
+The connection kind arrives in BLE_FEATURES payload byte 7 on every connection. It selects the session shape before any other step. [DEC]
+
+| Kind | Name | Trigger | Family 31 handling | Marks |
+|---|---|---|---|---|
+| 0 | Pairing | first connect | full sequence with DEX and mode customise 3 | [DEC] |
+| 1 | Reconnect | phone-initiated reconnect | full sequence with DEX and mode customise 3 | [DEC] |
+| 2 | Find me | watch button | finish at once with find-me success | [DEC] |
+| 3 | Automatic time | watch schedule | altimeter correction, DEX sequence, time write, disconnect | [DEC] |
+| 4 | Get time | watch button | altitude transfer, AirData write, time write, disconnect | [DEC] |
+| 5 | Return setting | settings return | BLE_SETTINGS read and write, DEX and mode customise 3 | [DEC] |
+| 8 | Mission log | watch mission log | BLE_SETTINGS read, write skipped, DEX skipped, time write | [DEC] |
+| 9 | Pairing, no part-time link | first connect on non-part-time models | accepted like kind 0 | [DEC] |
+| 10 | Reconnect, no part-time link | reconnect on non-part-time models | accepted like kind 1 | [DEC] |
+| 128 | Reconnect after BLE update | BLE firmware update finished | AirData write directly | [DEC] |
+
+The automatic-time schedule runs 4 times per day from the base time stored in BLE_SETTINGS offsets 11 and 12. The default base is 00:30, which gives 00:30, 06:30, 12:30 and 18:30. [DEC] Hour bit 7 disables the schedule. [DEC]
+
+Kind 8 is the mission-log kind. The shared dispatch routes it to a mission-log variant of the connect task, and this handler reads the mission log feature 0x37 on the kind-4 alternative path. [DEC] The exact mission-log session shape on family 31 hardware is unconfirmed. [?]
+
 ### Branch behaviour by connection kind
 
 | Kind | Meaning | New connect | Second half entry | Session end | Marks |
@@ -85,62 +160,6 @@ Kind 128 skips the name write and enters the AirData update directly. [DEC]
 | 9 | Pairing, no part-time link | accepted | BLE_SETTINGS read and write | 1000 ms wait | [DEC] |
 | 10 | Reconnect, no part-time link | accepted | BLE_SETTINGS read and write | 1000 ms wait | [DEC] |
 | 128 | Reconnect after BLE update | rejected | AirData write directly | 1000 ms wait | [DEC] |
-
-## Feature table
-
-Payload offsets exclude the opcode byte. Dir uses R for read, W for write and N for notify. Layouts come from the shared feature catalogue except where this family differs. [DEC]
-
-### Time and settings
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (0 = none, 1 = manual, 4 = timezone change, 8 = DST) | [DEC] |
-| 0x11 | BLE_SETTINGS | R/W | 14 bytes: alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, slave latency u16le at 7, termination at 9 (0 = terminate, 3 = terminate and advertise again), availability confirmation at 10, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
-| 0x13 | BASIC | R/W | Mandatory header 2 bytes: flags at 0 (0x01 = 24-hour display, 0x02 = button tone, 0x04 = auto light, 0x10 = power saving, 0x20 = beep, 0x40 = vibration), light duration at 1 (3 or 6 seconds) | [DEC] |
-| 0x15 | ALM_1 | R/W | One 4-byte alarm record: flags, reserved, hour, minute. Flags: 0x40 = daily, 0x20 = one-time, 0x10 = snooze. Bit 7 marks the hourly chime on alarm 1 only | [DEC] |
-| 0x16 | ALM_2 | R/W | Four 4-byte alarm records for alarms 2 to 5, same layout as ALM_1 | [DEC] |
-| 0x18 | TMR | R/W | Countdown timer, 15 payload bytes. Hours, minutes and seconds as binary bytes at offsets 0 to 2. State byte at offset 6, value 0xFC resets timer 1 | [DEC] |
-| 0x59 | SETTING_FOR_MODE_CUSTOMIZE_3 | R/W | Third mode customise setting. Read on kinds 0, 1 and 5 after the DEX sequence. Layout not recovered | [DEC][?] |
-
-On connect, the client rewrites BLE_SETTINGS bytes 0 to 2 with the value 10, byte 3 with 6, and clears bits 0x04 and 0x08 in byte 4. [DEC] Invalid auto-reconnect hour or minute values get replaced with the default 00:30. [DEC]
-
-The alarm records span two feature IDs in this family. The client reads 0x15 then 0x16 and concatenates them into one 20-byte value holding all five alarms. [DEC]
-
-### World time and DST
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x1D | DST_WATCH_STATE | R/W | 14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic. City value 0xFFFF marks an empty slot | [DEC] |
-| 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5. Two reads return the two slots | [DEC] |
-| 0x1F | CITY_NAME | R/W | Enabled in this family. Read takes a unit byte after the feature ID. Byte layout not recovered | [DEC][?] |
-| 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | Enabled in this family with the high-accuracy variant. Read takes a unit byte after the feature ID. Byte layout not recovered | [DEC][?] |
-
-The location-and-radio flag is enabled for this family through the family-index comparison. The high-accuracy variant flag is also enabled, which selects a higher-accuracy location source. [DEC] The handler reads this feature before writing DST_WATCH_STATE on models that set the ordering flag, but this family does not set that ordering flag. [DEC] The payload layout is not recovered. [?]
-
-The WT5City flag is disabled for this family, so the DST state write uses the default creator rather than the five-city variant. [DEC]
-
-### Sensor and mission features
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x2F | SETTING_FOR_SENSOR | R/W | 5 bytes. Byte 4 holds the home and world sensor enable flags, bit 0 = home time, bit 1 = world time | [DEC] |
-| 0x36 | CORRECT_SENSOR | R/W/N | Sensor correction command. Byte 0 holds the result code, byte 1 bit 0 marks the altimeter correction. Kind 3 starts this correction before the time write | [DEC] |
-| 0x37 | MISSION_LOG | R/W | Mission log command. Byte 0 holds the command ID: 0 = no function, 1 = start, 2 = continue, 3 = stop. Bytes 1 to 6 hold a BCD end date and time when present | [DEC] |
-
-### Identity and status
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x10 | BLE_FEATURES | R | Bytes 0 to 6 opaque. Byte 7 holds the connection kind | [DEC] |
-| 0x20 | VERSION_INFO | R | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
-| 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier | [DEC] |
-| 0x23 | WATCH_NAME | R/W | UTF-8, zero-padded. The write path truncates to a model-specific length | [DEC] |
-| 0x26 | MODULE_ID | R | Module identifier as a hex string | [DEC] |
-| 0x28 | WATCH_COND | R/N | Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3, MTU u16le at 4, log-data status at 6, modified flags at 7, lifelog status at 8 | [DEC] |
-
-### Features this family does not use
-
-The capability flags gate out the notification manager, call and SMS alerts, heart rate, GPS map data, reminders, the user-profile feature 0x45, the exercise-profile feature 0x2D, tide data, swim data, the program timer and the stopwatch target time. [DEC]
 
 ## Capability matrix
 
@@ -230,6 +249,82 @@ One disabled flag deserves attention. The BLE firmware update channel flag is fa
 | getBleFirmFolderNameIdForAirDataServer | "14531-03" (folder listed, feature gate disabled) | "14531-03" | [DEC] |
 | getTzLibDstIdConvertAddress | timezone library address variant QW5713 | same | [DEC] |
 
+## Payload layouts
+
+Payload offsets exclude the opcode byte. Layouts come from the shared feature catalogue except where this family differs. [DEC]
+
+### Current time (class 0x09, write)
+
+10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (0 = none, 1 = manual, 4 = timezone change, 8 = DST) [DEC]
+
+### BLE settings (class 0x11, read and write)
+
+14 bytes: alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, slave latency u16le at 7, termination at 9 (0 = terminate, 3 = terminate and advertise again), availability confirmation at 10, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 [DEC]
+
+On connect, the client rewrites BLE_SETTINGS bytes 0 to 2 with the value 10, byte 3 with 6, and clears bits 0x04 and 0x08 in byte 4. [DEC] Invalid auto-reconnect hour or minute values get replaced with the default 00:30. [DEC]
+
+### Basic (class 0x13, read and write)
+
+Mandatory header 2 bytes: flags at 0 (0x01 = 24-hour display, 0x02 = button tone, 0x04 = auto light, 0x10 = power saving, 0x20 = beep, 0x40 = vibration), light duration at 1 (3 or 6 seconds) [DEC]
+
+### Alarm 1 (class 0x15, read and write)
+
+One 4-byte alarm record: flags, reserved, hour, minute. Flags: 0x40 = daily, 0x20 = one-time, 0x10 = snooze. Bit 7 marks the hourly chime on alarm 1 only [DEC]
+
+### Alarms 2 to 5 (class 0x16, read and write)
+
+Four 4-byte alarm records for alarms 2 to 5, same layout as ALM_1 [DEC]
+
+The alarm records span two feature IDs in this family. The client reads 0x15 then 0x16 and concatenates them into one 20-byte value holding all five alarms. [DEC]
+
+### Countdown timer (class 0x18, read and write)
+
+Countdown timer, 15 payload bytes. Hours, minutes and seconds as binary bytes at offsets 0 to 2. State byte at offset 6, value 0xFC resets timer 1 [DEC]
+
+### DST watch state (class 0x1D, read and write)
+
+14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic. City value 0xFFFF marks an empty slot [DEC]
+
+### DST setting (class 0x1E, read and write)
+
+6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5. Two reads return the two slots [DEC]
+
+### Sensor setting (class 0x2F, read and write)
+
+5 bytes. Byte 4 holds the home and world sensor enable flags, bit 0 = home time, bit 1 = world time [DEC]
+
+### Correct sensor (class 0x36, read, write and notify)
+
+Sensor correction command. Byte 0 holds the result code, byte 1 bit 0 marks the altimeter correction. Kind 3 starts this correction before the time write [DEC]
+
+### Mission log (class 0x37, read and write)
+
+Mission log command. Byte 0 holds the command ID: 0 = no function, 1 = start, 2 = continue, 3 = stop. Bytes 1 to 6 hold a BCD end date and time when present [DEC]
+
+### BLE features (class 0x10, read)
+
+Bytes 0 to 6 opaque. Byte 7 holds the connection kind [DEC]
+
+### Version info (class 0x20, read)
+
+DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 [DEC]
+
+### App info (class 0x22, read and write)
+
+11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier [DEC]
+
+### Watch name (class 0x23, read and write)
+
+UTF-8, zero-padded. The write path truncates to a model-specific length [DEC]
+
+### Module ID (class 0x26, read)
+
+Module identifier as a hex string [DEC]
+
+### Watch condition (class 0x28, read and notify)
+
+Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3, MTU u16le at 4, log-data status at 6, modified flags at 7, lifelog status at 8 [DEC]
+
 ## Bulk transfers
 
 Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. The message formats, command values and category assignments match the shared transport document. [DEC]
@@ -245,28 +340,7 @@ The altitude transfer uses DRSP category 0x19, which the shared transport docume
 
 The handler second half contains no exercise-record transfer on DRSP category 0x11 and no split-record transfer on category 0x00. [DEC] Whether the watch hardware still stores step or exercise data that a client could request is unconfirmed. [?]
 
-## Connection kinds
-
-The connection kind arrives in BLE_FEATURES payload byte 7 on every connection. It selects the session shape before any other step. [DEC]
-
-| Kind | Name | Trigger | Family 31 handling | Marks |
-|---|---|---|---|---|
-| 0 | Pairing | first connect | full sequence with DEX and mode customise 3 | [DEC] |
-| 1 | Reconnect | phone-initiated reconnect | full sequence with DEX and mode customise 3 | [DEC] |
-| 2 | Find me | watch button | finish at once with find-me success | [DEC] |
-| 3 | Automatic time | watch schedule | altimeter correction, DEX sequence, time write, disconnect | [DEC] |
-| 4 | Get time | watch button | altitude transfer, AirData write, time write, disconnect | [DEC] |
-| 5 | Return setting | settings return | BLE_SETTINGS read and write, DEX and mode customise 3 | [DEC] |
-| 8 | Mission log | watch mission log | BLE_SETTINGS read, write skipped, DEX skipped, time write | [DEC] |
-| 9 | Pairing, no part-time link | first connect on non-part-time models | accepted like kind 0 | [DEC] |
-| 10 | Reconnect, no part-time link | reconnect on non-part-time models | accepted like kind 1 | [DEC] |
-| 128 | Reconnect after BLE update | BLE firmware update finished | AirData write directly | [DEC] |
-
-The automatic-time schedule runs 4 times per day from the base time stored in BLE_SETTINGS offsets 11 and 12. The default base is 00:30, which gives 00:30, 06:30, 12:30 and 18:30. [DEC] Hour bit 7 disables the schedule. [DEC]
-
-Kind 8 is the mission-log kind. The shared dispatch routes it to a mission-log variant of the connect task, and this handler reads the mission log feature 0x37 on the kind-4 alternative path. [DEC] The exact mission-log session shape on family 31 hardware is unconfirmed. [?]
-
-## Bond and pair flow
+## Bond behaviour
 
 The SMP pairing flag is disabled for both models. The new-connection path skips the system bond flow entirely. [DEC] The no-legacy-pairing flag is enabled, so the older pairing flow also stays out of the sequence. [DEC] The resulting pairing behaviour on hardware is unconfirmed. [?]
 
