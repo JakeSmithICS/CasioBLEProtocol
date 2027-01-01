@@ -1,0 +1,1275 @@
+[
+  {
+    "model": "GSHOCK_TYPE_A_2KEY",
+    "familyIndex": 1,
+    "containNames": [
+      "GB-5600A"
+    ],
+    "handler": "GshockTypeAHandler",
+    "switchCase": 1
+  },
+  {
+    "model": "GSHOCK_TYPE_A_3KEY",
+    "familyIndex": 1,
+    "containNames": [
+      "GB-6900A"
+    ],
+    "handler": "GshockTypeAHandler",
+    "switchCase": 2
+  },
+  {
+    "model": "GSHOCK_TYPE_B_2KEY",
+    "familyIndex": 2,
+    "containNames": [
+      "GB-5600B"
+    ],
+    "handler": "GshockTypeBHandler",
+    "switchCase": 3
+  },
+  {
+    "model": "GSHOCK_TYPE_B_3KEY",
+    "familyIndex": 2,
+    "containNames": [
+      "GB-6900B",
+      "GB-X6900B"
+    ],
+    "handler": "GshockTypeBHandler",
+    "switchCase": 4
+  },
+  {
+    "model": "GMIX_GBA_400",
+    "familyIndex": 3,
+    "containNames": [
+      "GBA-400"
+    ],
+    "handler": null
+  },
+  {
+    "model": "CASIO_STB_1000",
+    "familyIndex": 4,
+    "containNames": [
+      "STB-1000"
+    ],
+    "handler": "CasioStb1000Handler",
+    "switchCase": 5
+  },
+  {
+    "model": "CASIO_EQB_500",
+    "familyIndex": 5,
+    "containNames": [
+      "EQB-500"
+    ],
+    "handler": "CasioEqb500Handler",
+    "handlerAltConnectType": "CasioEqb500FindMeHandler",
+    "switchCase": 6
+  },
+  {
+    "model": "CASIO_EQB_510",
+    "familyIndex": 6,
+    "containNames": [
+      "EQB-510"
+    ],
+    "handler": "CasioEqb510Handler",
+    "handlerAltConnectType": "CasioEqb500FindMeHandler",
+    "switchCase": 7
+  },
+  {
+    "model": "CASIO_ECB_500",
+    "familyIndex": 6,
+    "containNames": [
+      "ECB-500"
+    ],
+    "handler": "CasioEcb500Handler",
+    "handlerAltConnectType": "CasioEqb500FindMeHandler",
+    "switchCase": 8
+  },
+  {
+    "model": "SHB_100",
+    "familyIndex": 7,
+    "containNames": [
+      "SHB-100"
+    ],
+    "handler": "CasioShb100Handler",
+    "switchCase": 9
+  },
+  {
+    "model": "SHB_200",
+    "familyIndex": 8,
+    "containNames": [
+      "SHB-200"
+    ],
+    "handler": "CasioShb100Handler",
+    "switchCase": 10
+  },
+  {
+    "model": "EQB_600",
+    "familyIndex": 7,
+    "containNames": [
+      "EQB-600"
+    ],
+    "handler": "CasioShb100Handler",
+    "switchCase": 11
+  },
+  {
+    "model": "EQB_700",
+    "familyIndex": 8,
+    "containNames": [
+      "EQB-700"
+    ],
+    "handler": "CasioShb100Handler",
+    "switchCase": 12
+  },
+  {
+    "model": "EQB_501",
+    "familyIndex": 9,
+    "containNames": [
+      "EQB-501"
+    ],
+    "handler": "QW5519Handler",
+    "switchCase": 13
+  },
+  {
+    "model": "EQB_800",
+    "familyIndex": 9,
+    "containNames": [
+      "EQB-800"
+    ],
+    "handler": "QW5519Handler",
+    "switchCase": 14
+  },
+  {
+    "model": "EQB_900",
+    "familyIndex": 9,
+    "containNames": [
+      "EQB-900"
+    ],
+    "handler": "QW5519Handler",
+    "switchCase": 15
+  },
+  {
+    "model": "GST_B100",
+    "familyIndex": 9,
+    "containNames": [
+      "GST-B100"
+    ],
+    "handler": "QW5519Handler",
+    "switchCase": 16
+  },
+  {
+    "model": "GPW_2000",
+    "familyIndex": 10,
+    "containNames": [
+      "GPW-2000",
+      "GPW-G2000"
+    ],
+    "handler": "QW5501Handler",
+    "switchCase": 17
+  },
+  {
+    "model": "MRG_G2000",
+    "familyIndex": 10,
+    "containNames": [
+      "MRG-G2000"
+    ],
+    "handler": "QW5501Handler",
+    "switchCase": 18
+  },
+  {
+    "model": "OCW_G2000",
+    "familyIndex": 10,
+    "containNames": [
+      "OCW-G2000"
+    ],
+    "handler": "QW5501Handler",
+    "switchCase": 19
+  },
+  {
+    "model": "MODID_TEST_5501",
+    "familyIndex": 11,
+    "containNames": [
+      "MODID TEST 5501"
+    ],
+    "handler": "ModidTest5501Handler",
+    "switchCase": 20
+  },
+  {
+    "model": "MRG_B1000",
+    "familyIndex": 12,
+    "containNames": [
+      "MRG-B1000"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 21
+  },
+  {
+    "model": "LIW_B1000",
+    "familyIndex": 12,
+    "containNames": [
+      "LIW-B1000"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 22
+  },
+  {
+    "model": "OCW_S4000",
+    "familyIndex": 12,
+    "containNames": [
+      "OCW-S4000"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 23
+  },
+  {
+    "model": "MTG_B1000",
+    "familyIndex": 12,
+    "containNames": [
+      "MTG-B1000"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 24
+  },
+  {
+    "model": "OCW_T3000",
+    "familyIndex": 12,
+    "containNames": [
+      "OCW-T3000"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 25
+  },
+  {
+    "model": "OCW_T4000",
+    "familyIndex": 12,
+    "containNames": [
+      "OCW-T4000"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 26
+  },
+  {
+    "model": "OCW_T6000",
+    "familyIndex": 12,
+    "containNames": [
+      "OCW-T6000"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 27
+  },
+  {
+    "model": "OCW_T4000A",
+    "familyIndex": 12,
+    "containNames": [
+      "OCW-T4000A"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 28
+  },
+  {
+    "model": "OCW_T4000B",
+    "familyIndex": 12,
+    "containNames": [
+      "OCW-T4000B"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 29
+  },
+  {
+    "model": "OCW_T4000C",
+    "familyIndex": 12,
+    "containNames": [
+      "OCW-T4000C"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 30
+  },
+  {
+    "model": "GR_B300",
+    "familyIndex": 12,
+    "containNames": [
+      "GR-B300"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 31
+  },
+  {
+    "model": "MRG_B2100",
+    "familyIndex": 12,
+    "containNames": [
+      "MRG-B2100"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 32
+  },
+  {
+    "model": "GMC_B2100",
+    "familyIndex": 12,
+    "containNames": [
+      "GMC-B2100"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 33
+  },
+  {
+    "model": "OCW_SG1000",
+    "familyIndex": 12,
+    "containNames": [
+      "OCW-SG1000"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 34
+  },
+  {
+    "model": "MTG_B4000",
+    "familyIndex": 12,
+    "containNames": [
+      "MTG-B4000"
+    ],
+    "handler": "QW5526Handler",
+    "switchCase": 35
+  },
+  {
+    "model": "GBA_800",
+    "familyIndex": 13,
+    "containNames": [
+      "GBA-800"
+    ],
+    "handler": "QW5554Handler",
+    "switchCase": 36
+  },
+  {
+    "model": "BSA_B100",
+    "familyIndex": 13,
+    "containNames": [
+      "BSA-B100"
+    ],
+    "handler": "QW5554Handler",
+    "switchCase": 37
+  },
+  {
+    "model": "GBD_800",
+    "familyIndex": 13,
+    "containNames": [
+      "GBD-800"
+    ],
+    "handler": "QW5554Handler",
+    "switchCase": 38
+  },
+  {
+    "model": "GMA_B800",
+    "familyIndex": 13,
+    "containNames": [
+      "GMA-B800"
+    ],
+    "handler": "QW5554Handler",
+    "switchCase": 39
+  },
+  {
+    "model": "GMD_B800",
+    "familyIndex": 13,
+    "containNames": [
+      "GMD-B800"
+    ],
+    "handler": "QW5554Handler",
+    "switchCase": 40
+  },
+  {
+    "model": "GPR_B1000",
+    "familyIndex": 14,
+    "containNames": [
+      "GPR-B1000"
+    ],
+    "handler": "QW3452Handler",
+    "switchCase": 41
+  },
+  {
+    "model": "GMW_B5000",
+    "familyIndex": 15,
+    "containNames": [
+      "GMW-B5000"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 42
+  },
+  {
+    "model": "GW_B5600",
+    "familyIndex": 15,
+    "containNames": [
+      "GW-B5600"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 43
+  },
+  {
+    "model": "MRG_B5000",
+    "familyIndex": 15,
+    "containNames": [
+      "MRG-B5000"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 44
+  },
+  {
+    "model": "GMW_B5000_SHARP",
+    "familyIndex": 15,
+    "containNames": [
+      "GMW-B5000#"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 45
+  },
+  {
+    "model": "GW_B5600_SHARP",
+    "familyIndex": 15,
+    "containNames": [
+      "GW-B5600#"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 46
+  },
+  {
+    "model": "MRG_B5000_SHARP",
+    "familyIndex": 15,
+    "containNames": [
+      "MRG-B5000#"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 47
+  },
+  {
+    "model": "TRN_50",
+    "familyIndex": 15,
+    "containNames": [
+      "TRN-50"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 48
+  },
+  {
+    "model": "GCW_B5000",
+    "familyIndex": 15,
+    "containNames": [
+      "GCW-B5000"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 49
+  },
+  {
+    "model": "PRJ_BW002",
+    "familyIndex": 15,
+    "containNames": [
+      "PRJ-BW002"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 56
+  },
+  {
+    "model": "GR_B100",
+    "familyIndex": 16,
+    "containNames": [
+      "GR-B100"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 50
+  },
+  {
+    "model": "ECB_800",
+    "familyIndex": 16,
+    "containNames": [
+      "ECB-800"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 51
+  },
+  {
+    "model": "ECB_900",
+    "familyIndex": 16,
+    "containNames": [
+      "ECB-900"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 52
+  },
+  {
+    "model": "ECB_950",
+    "familyIndex": 16,
+    "containNames": [
+      "ECB-950"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 53
+  },
+  {
+    "model": "GST_B200",
+    "familyIndex": 16,
+    "containNames": [
+      "GST-B200"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 54
+  },
+  {
+    "model": "GST_B300",
+    "familyIndex": 16,
+    "containNames": [
+      "GST-B300"
+    ],
+    "handler": "QW3459_5536Handler",
+    "switchCase": 55
+  },
+  {
+    "model": "GMC_B100",
+    "familyIndex": 17,
+    "containNames": [
+      "GMC-B100"
+    ],
+    "handler": "QW5594Handler",
+    "switchCase": 57
+  },
+  {
+    "model": "GG_B100",
+    "familyIndex": 17,
+    "containNames": [
+      "GG-B100"
+    ],
+    "handler": "QW5594Handler",
+    "switchCase": 58
+  },
+  {
+    "model": "GG_B100X",
+    "familyIndex": 17,
+    "containNames": [
+      "GG-B100X"
+    ],
+    "handler": "QW5594Handler",
+    "switchCase": 59
+  },
+  {
+    "model": "PRT_B50",
+    "familyIndex": 17,
+    "containNames": [
+      "PRT-B50"
+    ],
+    "handler": "QW5594Handler",
+    "switchCase": 60
+  },
+  {
+    "model": "GR_B200",
+    "familyIndex": 17,
+    "containNames": [
+      "GR-B200"
+    ],
+    "handler": "QW5594Handler",
+    "switchCase": 61
+  },
+  {
+    "model": "GWR_B1000",
+    "familyIndex": 18,
+    "containNames": [
+      "GWR-B1000"
+    ],
+    "handler": "QW5588Handler",
+    "switchCase": 62
+  },
+  {
+    "model": "OCW_T200",
+    "familyIndex": 18,
+    "containNames": [
+      "OCW-T200"
+    ],
+    "handler": "QW5588Handler",
+    "switchCase": 63
+  },
+  {
+    "model": "OCW_S5000",
+    "familyIndex": 19,
+    "containNames": [
+      "OCW-S5000"
+    ],
+    "handler": "QW5603Handler",
+    "switchCase": 64
+  },
+  {
+    "model": "OCW_B1200",
+    "familyIndex": 19,
+    "containNames": [
+      "OCW-B1200"
+    ],
+    "handler": "QW5603Handler",
+    "switchCase": 65
+  },
+  {
+    "model": "OCW_S6000",
+    "familyIndex": 19,
+    "containNames": [
+      "OCW-S6000"
+    ],
+    "handler": "QW5603Handler",
+    "switchCase": 66
+  },
+  {
+    "model": "OCW_T5000",
+    "familyIndex": 19,
+    "containNames": [
+      "OCW-T5000"
+    ],
+    "handler": "QW5603Handler",
+    "switchCase": 67
+  },
+  {
+    "model": "OCW_S7000",
+    "familyIndex": 19,
+    "containNames": [
+      "OCW-S7000"
+    ],
+    "handler": "QW5603Handler",
+    "switchCase": 68
+  },
+  {
+    "model": "EQB_1000",
+    "familyIndex": 20,
+    "containNames": [
+      "EQB-1000"
+    ],
+    "handler": "QW5604Handler",
+    "switchCase": 69
+  },
+  {
+    "model": "EQB_1100",
+    "familyIndex": 20,
+    "containNames": [
+      "EQB-1100"
+    ],
+    "handler": "QW5604Handler",
+    "switchCase": 70
+  },
+  {
+    "model": "EQB_1200",
+    "familyIndex": 20,
+    "containNames": [
+      "EQB-1200"
+    ],
+    "handler": "QW5604Handler",
+    "switchCase": 71
+  },
+  {
+    "model": "EQB_2000",
+    "familyIndex": 20,
+    "containNames": [
+      "EQB-2000"
+    ],
+    "handler": "QW5604Handler",
+    "switchCase": 72
+  },
+  {
+    "model": "OCW_B1300",
+    "familyIndex": 21,
+    "containNames": [
+      "OCW-B1300"
+    ],
+    "handler": "QW5603Handler",
+    "switchCase": 73
+  },
+  {
+    "model": "OCW_B1400",
+    "familyIndex": 21,
+    "containNames": [
+      "OCW-B1400"
+    ],
+    "handler": "QW5603Handler",
+    "switchCase": 74
+  },
+  {
+    "model": "OCW_S400",
+    "familyIndex": 21,
+    "containNames": [
+      "OCW-S400"
+    ],
+    "handler": "QW5603Handler",
+    "switchCase": 75
+  },
+  {
+    "model": "GBD_H1000",
+    "familyIndex": 22,
+    "containNames": [
+      "GBD-H1000"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 76
+  },
+  {
+    "model": "GSR_H1000",
+    "familyIndex": 22,
+    "containNames": [
+      "GSR-H1000"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 77
+  },
+  {
+    "model": "GBD_100",
+    "familyIndex": 22,
+    "containNames": [
+      "GBD-100"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 78
+  },
+  {
+    "model": "GBX_100",
+    "familyIndex": 22,
+    "containNames": [
+      "GBX-100"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 79
+  },
+  {
+    "model": "GBD_200",
+    "familyIndex": 22,
+    "containNames": [
+      "GBD-200"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 80
+  },
+  {
+    "model": "GBD_H2000",
+    "familyIndex": 22,
+    "containNames": [
+      "GBD-H2000"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 81
+  },
+  {
+    "model": "DW_H5600",
+    "familyIndex": 22,
+    "containNames": [
+      "DW-H5600"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 82
+  },
+  {
+    "model": "GM_H5600",
+    "familyIndex": 22,
+    "containNames": [
+      "GM-H5600"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 83
+  },
+  {
+    "model": "GPR_H1000",
+    "familyIndex": 22,
+    "containNames": [
+      "GPR-H1000"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 84
+  },
+  {
+    "model": "GBD_300",
+    "familyIndex": 22,
+    "containNames": [
+      "GBD-300"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 85
+  },
+  {
+    "model": "GBX_H5600",
+    "familyIndex": 22,
+    "containNames": [
+      "GBX-H5600"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 86
+  },
+  {
+    "model": "GDG_B100",
+    "familyIndex": 22,
+    "containNames": [
+      "GDG-B100"
+    ],
+    "handler": "QW3475Handler",
+    "switchCase": 87
+  },
+  {
+    "model": "ECB_10",
+    "familyIndex": 23,
+    "containNames": [
+      "ECB-10"
+    ],
+    "handler": "QW5618Handler",
+    "switchCase": 88
+  },
+  {
+    "model": "ECB_20",
+    "familyIndex": 23,
+    "containNames": [
+      "ECB-20"
+    ],
+    "handler": "QW5618Handler",
+    "switchCase": 89
+  },
+  {
+    "model": "ECB_30",
+    "familyIndex": 23,
+    "containNames": [
+      "ECB-30"
+    ],
+    "handler": "QW5618Handler",
+    "switchCase": 90
+  },
+  {
+    "model": "ECB_40",
+    "familyIndex": 23,
+    "containNames": [
+      "ECB-40"
+    ],
+    "handler": "QW5618Handler",
+    "switchCase": 91
+  },
+  {
+    "model": "GWF_A1000",
+    "familyIndex": 24,
+    "containNames": [
+      "GWF-A1000"
+    ],
+    "handler": "QW5623_5624Handler",
+    "switchCase": 92
+  },
+  {
+    "model": "OCW_P2000",
+    "familyIndex": 25,
+    "containNames": [
+      "OCW-P2000"
+    ],
+    "handler": "QW5623_5624Handler",
+    "switchCase": 93
+  },
+  {
+    "model": "MRG_B2000",
+    "familyIndex": 25,
+    "containNames": [
+      "MRG-B2000"
+    ],
+    "handler": "QW5623_5624Handler",
+    "switchCase": 94
+  },
+  {
+    "model": "MTG_B2000",
+    "familyIndex": 25,
+    "containNames": [
+      "MTG-B2000"
+    ],
+    "handler": "QW5623_5624Handler",
+    "switchCase": 95
+  },
+  {
+    "model": "MRG_BF1000",
+    "familyIndex": 25,
+    "containNames": [
+      "MRG-BF1000"
+    ],
+    "handler": "QW5623_5624Handler",
+    "switchCase": 96
+  },
+  {
+    "model": "PRT_B70",
+    "familyIndex": 26,
+    "containNames": [
+      "PRT-B70"
+    ],
+    "handler": "QW5602Handler",
+    "switchCase": 97
+  },
+  {
+    "model": "GST_B400",
+    "familyIndex": 27,
+    "containNames": [
+      "GST-B400"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 98
+  },
+  {
+    "model": "GST_B500",
+    "familyIndex": 27,
+    "containNames": [
+      "GST-B500"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 99
+  },
+  {
+    "model": "ECB_S100",
+    "familyIndex": 27,
+    "containNames": [
+      "ECB-S100"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 100
+  },
+  {
+    "model": "MSG_B100",
+    "familyIndex": 27,
+    "containNames": [
+      "MSG-B100"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 101
+  },
+  {
+    "model": "GA_B2100",
+    "familyIndex": 27,
+    "containNames": [
+      "GA-B2100"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 102
+  },
+  {
+    "model": "ECB_2000",
+    "familyIndex": 27,
+    "containNames": [
+      "ECB-2000"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 103
+  },
+  {
+    "model": "ECB_2300",
+    "familyIndex": 27,
+    "containNames": [
+      "ECB-2300"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 104
+  },
+  {
+    "model": "GM_B2100",
+    "familyIndex": 27,
+    "containNames": [
+      "GM-B2100"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 105
+  },
+  {
+    "model": "ECB_2200",
+    "familyIndex": 27,
+    "containNames": [
+      "ECB-2200"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 106
+  },
+  {
+    "model": "GST_B600",
+    "familyIndex": 27,
+    "containNames": [
+      "GST-B600"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 107
+  },
+  {
+    "model": "GBM_2100",
+    "familyIndex": 27,
+    "containNames": [
+      "GBM-2100"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 108
+  },
+  {
+    "model": "PRJ_B001",
+    "familyIndex": 27,
+    "containNames": [
+      "PRJ-B001"
+    ],
+    "handler": "QW5657Handler",
+    "switchCase": 109
+  },
+  {
+    "model": "GBA_900",
+    "familyIndex": 28,
+    "containNames": [
+      "GBA-900"
+    ],
+    "handler": "QW5641Handler",
+    "switchCase": 110
+  },
+  {
+    "model": "GBA_950",
+    "familyIndex": 28,
+    "containNames": [
+      "GBA-950"
+    ],
+    "handler": "QW5641Handler",
+    "switchCase": 111
+  },
+  {
+    "model": "MTG_B3000",
+    "familyIndex": 29,
+    "containNames": [
+      "MTG-B3000"
+    ],
+    "handler": "QW5672Handler",
+    "switchCase": 112
+  },
+  {
+    "model": "OCW_5700",
+    "familyIndex": 29,
+    "containNames": [
+      "OCW-5700"
+    ],
+    "handler": "QW5672Handler",
+    "switchCase": 113
+  },
+  {
+    "model": "MTG_B3100",
+    "familyIndex": 29,
+    "containNames": [
+      "MTG-B3100"
+    ],
+    "handler": "QW5672Handler",
+    "switchCase": 114
+  },
+  {
+    "model": "OCW_5800",
+    "familyIndex": 29,
+    "containNames": [
+      "OCW-5800"
+    ],
+    "handler": "QW5672Handler",
+    "switchCase": 115
+  },
+  {
+    "model": "GST_B1000",
+    "familyIndex": 29,
+    "containNames": [
+      "GST-B1000"
+    ],
+    "handler": "QW5672Handler",
+    "switchCase": 116
+  },
+  {
+    "model": "GMC_B2500",
+    "familyIndex": 29,
+    "containNames": [
+      "GMC-B2500"
+    ],
+    "handler": "QW5672Handler",
+    "switchCase": 117
+  },
+  {
+    "model": "EQB_1300",
+    "familyIndex": 29,
+    "containNames": [
+      "EQB-1300"
+    ],
+    "handler": "QW5672Handler",
+    "switchCase": 118
+  },
+  {
+    "model": "DW_B5600",
+    "familyIndex": 30,
+    "containNames": [
+      "DW-B5600"
+    ],
+    "handler": "QW3509Handler",
+    "switchCase": 119
+  },
+  {
+    "model": "GA_B001",
+    "familyIndex": 30,
+    "containNames": [
+      "GA-B001"
+    ],
+    "handler": "QW3509Handler",
+    "switchCase": 120
+  },
+  {
+    "model": "G_B001",
+    "familyIndex": 30,
+    "containNames": [
+      "G-B001"
+    ],
+    "handler": "QW3509Handler",
+    "switchCase": 121
+  },
+  {
+    "model": "ECB_S10",
+    "familyIndex": 30,
+    "containNames": [
+      "ECB-S10"
+    ],
+    "handler": "QW3509Handler",
+    "switchCase": 122
+  },
+  {
+    "model": "GWG_B1000",
+    "familyIndex": 31,
+    "containNames": [
+      "GWG-B1000"
+    ],
+    "handler": "QW5713Handler",
+    "switchCase": 123
+  },
+  {
+    "model": "PRW_B1000",
+    "familyIndex": 31,
+    "containNames": [
+      "PRW-B1000"
+    ],
+    "handler": "QW5713Handler",
+    "switchCase": 124
+  },
+  {
+    "model": "GD_B500",
+    "familyIndex": 32,
+    "containNames": [
+      "GD-B500"
+    ],
+    "handler": "QW3552Handler",
+    "switchCase": 125
+  },
+  {
+    "model": "ABL_100WE",
+    "familyIndex": 32,
+    "containNames": [
+      "ABL-100WE"
+    ],
+    "handler": "QW3552Handler",
+    "switchCase": 126
+  },
+  {
+    "model": "GMD_B300",
+    "familyIndex": 32,
+    "containNames": [
+      "GMD-B300"
+    ],
+    "handler": "QW3552Handler",
+    "switchCase": 127
+  },
+  {
+    "model": "WS_B1000",
+    "familyIndex": 32,
+    "containNames": [
+      "WS-B1000"
+    ],
+    "handler": "QW3552Handler",
+    "switchCase": 128
+  },
+  {
+    "model": "F_B100W",
+    "familyIndex": 32,
+    "containNames": [
+      "F-B100W"
+    ],
+    "handler": "QW3552Handler",
+    "switchCase": 129
+  },
+  {
+    "model": "GA_B010",
+    "familyIndex": 33,
+    "containNames": [
+      "GA-B010"
+    ],
+    "handler": "QW5736Handler",
+    "switchCase": 130
+  },
+  {
+    "model": "GMW_BZ5000",
+    "familyIndex": 34,
+    "containNames": [
+      "GMW-BZ5000"
+    ],
+    "handler": "QW3575Handler",
+    "switchCase": 131
+  },
+  {
+    "model": "GW_BX5600",
+    "familyIndex": 34,
+    "containNames": [
+      "GW-BX5600"
+    ],
+    "handler": "QW3575Handler",
+    "switchCase": 132
+  },
+  {
+    "model": "GWR_B3000",
+    "familyIndex": 35,
+    "containNames": [
+      "GWR-B3000"
+    ],
+    "handler": "QW5756Handler",
+    "switchCase": 133
+  },
+  {
+    "model": "EQW_B1000",
+    "familyIndex": 35,
+    "containNames": [
+      "EQW-B1000"
+    ],
+    "handler": "QW5756Handler",
+    "switchCase": 134
+  },
+  {
+    "model": "OCW_P3000",
+    "familyIndex": 35,
+    "containNames": [
+      "OCW-P3000"
+    ],
+    "handler": "QW5756Handler",
+    "switchCase": 135
+  },
+  {
+    "model": "GST_W1000",
+    "familyIndex": 35,
+    "containNames": [
+      "GST-W1000"
+    ],
+    "handler": "QW5756Handler",
+    "switchCase": 136
+  },
+  {
+    "model": "MRG_B3000",
+    "familyIndex": 35,
+    "containNames": [
+      "MRG-B3000"
+    ],
+    "handler": "QW5756Handler",
+    "switchCase": 137
+  },
+  {
+    "model": "DW_GH5600",
+    "familyIndex": 36,
+    "containNames": [
+      "DW-GH5600"
+    ],
+    "handler": "QW3590Handler",
+    "switchCase": 138
+  },
+  {
+    "model": "GWF_300",
+    "familyIndex": 37,
+    "containNames": [
+      "GWF-300"
+    ],
+    "handler": "QW3599Handler",
+    "switchCase": 139
+  },
+  {
+    "model": "DW_BX6900",
+    "familyIndex": 38,
+    "containNames": [
+      "DW-BX6900"
+    ],
+    "handler": "QW3612Handler",
+    "switchCase": 140
+  }
+]
