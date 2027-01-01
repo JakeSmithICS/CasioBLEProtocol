@@ -10,7 +10,8 @@ Reference for the Bluetooth Low Energy protocol used by Casio connected watches.
 │   ├── core-transport.md     GATT structure, message tunnelling, bulk transfers
 │   ├── connection-kinds.md   connection reason byte and session shapes
 │   ├── feature-catalogue.md    feature IDs and payload byte layouts
-│   └── sources.md            provenance and verification marks
+│   ├── sources.md            provenance and verification marks
+│   └── template.md           standard family map section template
 └── families/                 one directory per protocol family
     ├── INDEX.md              model to family to document links
     ├── index.json            machine-readable model mapping

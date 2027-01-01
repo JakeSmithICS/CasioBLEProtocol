@@ -55,3 +55,4 @@ Total models: 141. Distinct handlers: 34. Models with no handler: 1.
 - Cases 6, 7 and 8 (`CASIO_EQB_500`, `CASIO_EQB_510`, `CASIO_ECB_500`) select the handler based on `ConnectType`: `NORMAL` selects the model-specific handler, any other value selects `CasioEqb500FindMeHandler`.
 - `QW5519Handler` takes a boolean constructor argument: `false` for case 13 (`EQB_501`), `true` for cases 14 to 16 (`EQB_800`, `EQB_900`, `GST_B100`).
 - Protocol doc slugs are the lowercase handler name minus the `Handler` suffix, for example `QW3552Handler` gives `qw3552/`. The machine readable form is [index.json](index.json).
+- Every protocol map follows the standard template in [docs/template.md](../docs/template.md): the same eleven sections in the same order.
