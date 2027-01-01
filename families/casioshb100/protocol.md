@@ -1,12 +1,8 @@
 # CasioShb100 family protocol map
 
-Protocol families 7 and 8, connection handler CasioShb100Handler. Four watch models share one handler and one payload set.
-
-Verification marks: [DEC] derived from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers these models. The community captures at /tmp/trrrst-watch cover the F-B100W (family qw3552) and the notes at /tmp/dakk-protocol.md cover the GBD-200 (family qw3475). Neither covers the SHB-100, SHB-200, EQB-600 or EQB-700, so every statement in this document rests on the decompiled artifacts alone and needs hardware verification [?].
-
-Offset convention: payload offsets in tables are relative to the start of the characteristic value. Multi-byte integers are little-endian unless a table says otherwise.
-
 ## Scope
+
+Protocol families 7 and 8, connection handler CasioShb100Handler. Four watch models share one handler and one payload set.
 
 Family indices 7 and 8 group four models under the handler CasioShb100Handler. The handler factory routes switch cases 9 to 12 to one implementation. [DEC]
 
@@ -60,9 +56,28 @@ Characteristics in the shared client under the watch features service unless not
 
 The all-features tunnelling characteristics 26eb002c (read request) and 26eb002d (all features) exist in the shared client code, but the model flag for all-features tunnelling is disabled for all four models of this family. [DEC] The transport is negotiated at discovery time: the client tunnels all feature access through 26eb002c and 26eb002d only when the watch exposes the all-features characteristic, and otherwise reads and writes the characteristics above directly. [DEC] Whether family 7 and 8 hardware exposes the tunnelling characteristics is not verified. [?]
 
-When tunnelling is active, each characteristic above is addressed by a one-byte class identifier written to 26eb002c for reads and prepended to writes on 26eb002d. The class identifiers for this family are: BLE features 0x10, setting for BLE 0x11, setting for basic 0x13, setting for ALM 0x15, setting for TMR 0x18, setting for hand set 0x1A, setting for STW 0x1C, DST watch state 0x1D, DST setting 0x1E, city name 0x1F, version information 0x20, app information 0x22, watch name 0x23, current time 0x09. [DEC]
+## Feature and opcode table
 
-## Connection sequence
+When tunnelling is active, each characteristic is addressed by a one-byte class identifier written to 26eb002c for reads and prepended to writes on 26eb002d. The class identifiers for this family are listed in the table below. [DEC]
+
+| Feature | Class identifier | Direction |
+|---|---|---|
+| BLE features | 0x10 | read |
+| Setting for BLE | 0x11 | read, write, indicate |
+| Setting for basic | 0x13 | read, write |
+| Setting for ALM | 0x15 | read, write |
+| Setting for TMR | 0x18 | read, write |
+| Setting for hand set | 0x1A | write, indicate |
+| Setting for STW | 0x1C | read, write |
+| DST watch state | 0x1D | read, write |
+| DST setting | 0x1E | read, write |
+| City name | 0x1F | read, write |
+| Version information | 0x20 | read, write |
+| App information | 0x22 | read, write |
+| Watch name | 0x23 | read, write |
+| Current time | 0x09 | write |
+
+## Connect sequence
 
 The handler runs a message-driven state machine. Message codes below name the internal steps of the decompiled handler. [DEC]
 
@@ -102,7 +117,7 @@ The handler runs a message-driven state machine. Message codes below name the in
 1. Enable notifications on the alert level characteristic 00002a06 under the Casio immediate alert service 26eb0005 by writing 01 00 to its CCC descriptor 00002902-0000-1000-8000-00805f9b34fb. [DEC]
 2. The session finishes with find-me success when the CCC write completes or when an alert level notification arrives from the watch. [DEC]
 
-### Branch behaviour by connection kind
+## Connection kinds
 
 | Kind | Meaning | New connect | Reconnect | Session end | Marks |
 |---|---|---|---|---|---|
@@ -117,7 +132,77 @@ The handler runs a message-driven state machine. Message codes below name the in
 
 Kinds 6, 7, 8, 11, 12, 13, 14 and 17 select dedicated tasks in the shared handler base for stopwatch, location-indicator, mission-log, find-me and fish-log sessions. The CasioShb100Handler does not implement those tasks, so these kinds fall through to the default second-half path. Whether they can occur on family 7 and 8 hardware is unknown. [DEC][?]
 
+## Capability matrix
+
+The per-model capability flags in the decompiled artifacts evaluate against the model index. Flags that compare the family index apply to all four models. [DEC]
+
+### Enabled flags
+
+| Flag | Effect | Marks |
+|---|---|---|
+| isPartTimeLink | Part-time link session model | [DEC] |
+| isUseReadConnectionInterval | Connection interval bytes stay unchanged on connect | [DEC] |
+| enableExtendConnectingServer | Extended connect handling | [DEC] |
+| isNoPairing | No legacy pairing flow | [DEC] |
+| isLimitedWatchName | Limited name handling, 20-byte name | [DEC] |
+| isUseGoogleAnalyticsData | Usage-statistics transfer on connect | [DEC] |
+| isUseSpecificateSettingForBLEValue | Connect-time setting-for-BLE rewrite | [DEC] |
+| isUseDisableMtuReqBitForBLEValue | Bit 0x08 set in setting-for-BLE byte 4 | [DEC] |
+| isUseShortReadTxPower | Short TX power read variant | [DEC] |
+| isLegacyDefaultAutoReconnectTime | Default auto-reconnect time 05:00 | [DEC] |
+| isNeedUpdateBleFirmBeforeWriteWatchSoft | BLE firmware updates before watch software | [DEC] |
+| isUseWatchSoft | Watch software update channel | [DEC] |
+
+### Disabled flags
+
+Every flag below evaluates false for all four models. [DEC]
+
+| Flag | Flag | Flag |
+|---|---|---|
+| isUseAllFeatures | isEnableAlmSetting | isUseOver2AlmSetting |
+| isEnableTmrSetting | isEnableStwTargetTimeSetting | isEnableProgramTmrSetting |
+| isEnableExerciseSetting | isEnableTideData | isEnableReminderSetting |
+| isEnableHeartRateMonitorSetting | isEnableNotificationManager | isEnableUserProfileSetting |
+| isEnableModeCustomizeSetting | isUseWT5City | isUseWT2City |
+| isUseReadAndWriteCityName | isUseLocationAndRadioInformation | isUseReadAndWriteSettingForSensor |
+| isUseReadAndWriteSettingForUserProfile | isUseMultiple | isUseNotificationManagerServer |
+| isUseScheduleTimerServer | isUseAirDataAllFile | isUseBleFirmAirData |
+| isUseNordicBleFirmAirData | isUseSwimFirmAirData | isUseMap |
+| isUseSonyFirm | isUseCasioFirm | isUseLeapSecond |
+| isSmpPairing | isNeedCreateBond | isPairingInsteadOfLlsAl |
+| isNeedGetSerial | isSendAnalyticsForAWS | isUseDstWatchStateAutoDstRep |
+| isUseCEPData | isUseLLEData | isNoCheckTemperatureOnAirDataSequence |
+| isNoCheckAirDataVersionDstId | isCheckBatteryLevelOnUpdateROM | isUsePrimaryBattery |
+| isNeedReadQxCodeOnConfig | isNeedPendingNotification | isUseSotbWatchSoft |
+| isUseStmWatchSoft | isNeedCheckBatteryLevelBeforeUpdate | isHTDSTWatchStateAndDSTSettingWatch |
+| isTriggerEmailCheckFromWatch | isMoveHandOnChangeDay | isRequestConnectionPriorityOnConnect |
+| isSpecialSupportForRandomAddress | isNeedCurrentTimeDiff | isCountUpConnectingPeriodValue |
+| isUseShortConnectionInterval | isEnableHighPerformanceMode | isWriteCurrentTimeOnChangedCasioANotWReqNot |
+| isStartQW3475LogReceiveOnConnected | isStartQW5618LogReceiveOnConnected | isStartDiveDataReceiveOnConnected |
+| isStartQW5641LogReceiveOnConnected | isStartQW3515LogReceiveOnConnected | isStartQW3599LogReceiveOnConnected |
+| isClearCurrentWatchNotificationList | isNeedRewriteStepCountDataOnUpdateAirDataSotbWatchSoft | isNothingLastConfirmationSectorEndCommandOnUpdateAirDataDstInfo |
+| isAlwaysNotifyAirDataStartReason | isNeedCheckWatchSoftNotEraseBeforeUpdate | skipDEXSequence |
+
+### Flag values
+
+| Method | Value for families 7 and 8 | Marks |
+|---|---|---|
+| getTimeAdjustmentCount | 4 automatic time sessions per day | [DEC] |
+| getCityListHistorySize | 6 cities | [DEC] |
+| getBatteryM1Level | 255 (no model-specific threshold) | [DEC] |
+| getBatteryLevelOnUpdateROM | 255 | [DEC] |
+| getGoogleAnalyticsDataType | usage-statistics version 1, DRSP category 0x05, 102 bytes | [DEC] |
+| getDstIdModelNumForAirDataServer | "0000" (no valid model number, the family predates the AirData DST channel) | [DEC] |
+| getWatchSoftModelNumForAirDataServer | "0000" (no valid model number) | [DEC] |
+| getBleFirmFolderNameIdForAirDataServer | "00-00" (no BLE firmware folder) | [DEC] |
+| getBleFirmFileNameIdForAirDataServer | "00" | [DEC] |
+| getTzLibDstIdConvertAddress | timezone library address variant QW5501 | [DEC] |
+
+The invalid model numbers for the AirData server mean the DST-data and firmware update channels have no server-side identity for this family. Whether the watch accepts the DST data write on hardware is not verified. [DEC][?]
+
 ## Payload layouts
+
+Offset convention: payload offsets in tables are relative to the start of the characteristic value. Multi-byte integers are little-endian unless a table says otherwise.
 
 ### BLE features (26eb000e, read)
 
@@ -217,29 +302,6 @@ City value 0xFFFF marks an empty slot. The values 65531, 65532 and 65534 mark cl
 
 The local time information characteristic 00002a0f takes 2 bytes: UTC offset divided by 15 at offset 0, DST offset divided by 15 at offset 1. [DEC]
 
-## Bulk transfers
-
-Bulk data moves through the DRSP control characteristic 26eb0023 and the CONVOY data characteristic 26eb0024. [DEC]
-
-DRSP request packet, phone to watch, 5 bytes, write with response. [DEC]
-
-| Field | Offset | Size | Meaning |
-|---|---|---|---|
-| Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
-| Category | 1 | 1 | Transfer category |
-| Length | 2 | 3 | Length u24le |
-
-The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4, and unit u16le at 5 to 6. [DEC] CONVOY notifications carry raw payload blocks, and the receiver concatenates them until the announced or expected length arrives. [DEC] A two-byte CONVOY notification with bytes 03 00 cancels the transfer, and the receiver answers with a DRSP abort. [DEC] The receive timeout sits at 5 seconds and the DRSP write timeout at 20 seconds. [DEC]
-
-### Categories this family uses
-
-| Category | Data | Size | Finish behaviour | Marks |
-|---|---|---|---|---|
-| 0x05 | Usage statistics, version 1 layout | 102 bytes expected | new connections commit with command 4, reconnects abort with command 3 | [DEC] |
-| 0x02 | DST rule data, phone to watch | bundled blocks | written when the DST version differs, followed by the version information write | [DEC] |
-
-The usage-statistics transfer uses a fixed expected size of 102 bytes rather than a watch-announced length. The transfer completes when 102 bytes have been received. [DEC]
-
 ### Usage-statistics payload (category 0x05, version 1, 102 bytes)
 
 Field offsets recovered from the decompiled parser. [DEC] The semantic meaning of each counter is named by the parser. [DEC]
@@ -264,79 +326,34 @@ Field offsets recovered from the decompiled parser. [DEC] The semantic meaning o
 
 The byte-level encoding of each counter (BCD, binary, bitfield) is not recovered. [?]
 
+## Bulk transfers
+
+Bulk data moves through the DRSP control characteristic 26eb0023 and the CONVOY data characteristic 26eb0024. [DEC]
+
+DRSP request packet, phone to watch, 5 bytes, write with response. [DEC]
+
+| Field | Offset | Size | Meaning |
+|---|---|---|---|
+| Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
+| Category | 1 | 1 | Transfer category |
+| Length | 2 | 3 | Length u24le |
+
+The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4, and unit u16le at 5 to 6. [DEC] CONVOY notifications carry raw payload blocks, and the receiver concatenates them until the announced or expected length arrives. [DEC] A two-byte CONVOY notification with bytes 03 00 cancels the transfer, and the receiver answers with a DRSP abort. [DEC] The receive timeout sits at 5 seconds and the DRSP write timeout at 20 seconds. [DEC]
+
+### Categories this family uses
+
+| Category | Data | Size | Finish behaviour | Marks |
+|---|---|---|---|---|
+| 0x05 | Usage statistics, version 1 layout | 102 bytes expected | new connections commit with command 4, reconnects abort with command 3 | [DEC] |
+| 0x02 | DST rule data, phone to watch | bundled blocks | written when the DST version differs, followed by the version information write | [DEC] |
+
+The usage-statistics transfer uses a fixed expected size of 102 bytes rather than a watch-announced length. The transfer completes when 102 bytes have been received. [DEC]
+
 ### DST data write (category 0x02)
 
 The client sends the bundled DST rule blocks as CONVOY writes, each block at most 20 bytes, inside a DRSP start, data, end sequence with category 0x02. [DEC] The block framing inside CONVOY carries a one-byte kind prefix with value 0x05 for payload blocks. [DEC] The exact block segmentation of the bundled DST data is not recovered. [?]
 
-## Capability matrix
-
-The per-model capability flags in the decompiled artifacts evaluate against the model index. Flags that compare the family index apply to all four models. [DEC]
-
-### Enabled flags
-
-| Flag | Effect | Marks |
-|---|---|---|
-| isPartTimeLink | Part-time link session model | [DEC] |
-| isUseReadConnectionInterval | Connection interval bytes stay unchanged on connect | [DEC] |
-| enableExtendConnectingServer | Extended connect handling | [DEC] |
-| isNoPairing | No legacy pairing flow | [DEC] |
-| isLimitedWatchName | Limited name handling, 20-byte name | [DEC] |
-| isUseGoogleAnalyticsData | Usage-statistics transfer on connect | [DEC] |
-| isUseSpecificateSettingForBLEValue | Connect-time setting-for-BLE rewrite | [DEC] |
-| isUseDisableMtuReqBitForBLEValue | Bit 0x08 set in setting-for-BLE byte 4 | [DEC] |
-| isUseShortReadTxPower | Short TX power read variant | [DEC] |
-| isLegacyDefaultAutoReconnectTime | Default auto-reconnect time 05:00 | [DEC] |
-| isNeedUpdateBleFirmBeforeWriteWatchSoft | BLE firmware updates before watch software | [DEC] |
-| isUseWatchSoft | Watch software update channel | [DEC] |
-
-### Disabled flags
-
-Every flag below evaluates false for all four models. [DEC]
-
-| Flag | Flag | Flag |
-|---|---|---|
-| isUseAllFeatures | isEnableAlmSetting | isUseOver2AlmSetting |
-| isEnableTmrSetting | isEnableStwTargetTimeSetting | isEnableProgramTmrSetting |
-| isEnableExerciseSetting | isEnableTideData | isEnableReminderSetting |
-| isEnableHeartRateMonitorSetting | isEnableNotificationManager | isEnableUserProfileSetting |
-| isEnableModeCustomizeSetting | isUseWT5City | isUseWT2City |
-| isUseReadAndWriteCityName | isUseLocationAndRadioInformation | isUseReadAndWriteSettingForSensor |
-| isUseReadAndWriteSettingForUserProfile | isUseMultiple | isUseNotificationManagerServer |
-| isUseScheduleTimerServer | isUseAirDataAllFile | isUseBleFirmAirData |
-| isUseNordicBleFirmAirData | isUseSwimFirmAirData | isUseMap |
-| isUseSonyFirm | isUseCasioFirm | isUseLeapSecond |
-| isSmpPairing | isNeedCreateBond | isPairingInsteadOfLlsAl |
-| isNeedGetSerial | isSendAnalyticsForAWS | isUseDstWatchStateAutoDstRep |
-| isUseCEPData | isUseLLEData | isNoCheckTemperatureOnAirDataSequence |
-| isNoCheckAirDataVersionDstId | isCheckBatteryLevelOnUpdateROM | isUsePrimaryBattery |
-| isNeedReadQxCodeOnConfig | isNeedPendingNotification | isUseSotbWatchSoft |
-| isUseStmWatchSoft | isNeedCheckBatteryLevelBeforeUpdate | isHTDSTWatchStateAndDSTSettingWatch |
-| isTriggerEmailCheckFromWatch | isMoveHandOnChangeDay | isRequestConnectionPriorityOnConnect |
-| isSpecialSupportForRandomAddress | isNeedCurrentTimeDiff | isCountUpConnectingPeriodValue |
-| isUseShortConnectionInterval | isEnableHighPerformanceMode | isWriteCurrentTimeOnChangedCasioANotWReqNot |
-| isStartQW3475LogReceiveOnConnected | isStartQW5618LogReceiveOnConnected | isStartDiveDataReceiveOnConnected |
-| isStartQW5641LogReceiveOnConnected | isStartQW3515LogReceiveOnConnected | isStartQW3599LogReceiveOnConnected |
-| isClearCurrentWatchNotificationList | isNeedRewriteStepCountDataOnUpdateAirDataSotbWatchSoft | isNothingLastConfirmationSectorEndCommandOnUpdateAirDataDstInfo |
-| isAlwaysNotifyAirDataStartReason | isNeedCheckWatchSoftNotEraseBeforeUpdate | skipDEXSequence |
-
-### Flag values
-
-| Method | Value for families 7 and 8 | Marks |
-|---|---|---|
-| getTimeAdjustmentCount | 4 automatic time sessions per day | [DEC] |
-| getCityListHistorySize | 6 cities | [DEC] |
-| getBatteryM1Level | 255 (no model-specific threshold) | [DEC] |
-| getBatteryLevelOnUpdateROM | 255 | [DEC] |
-| getGoogleAnalyticsDataType | usage-statistics version 1, DRSP category 0x05, 102 bytes | [DEC] |
-| getDstIdModelNumForAirDataServer | "0000" (no valid model number, the family predates the AirData DST channel) | [DEC] |
-| getWatchSoftModelNumForAirDataServer | "0000" (no valid model number) | [DEC] |
-| getBleFirmFolderNameIdForAirDataServer | "00-00" (no BLE firmware folder) | [DEC] |
-| getBleFirmFileNameIdForAirDataServer | "00" | [DEC] |
-| getTzLibDstIdConvertAddress | timezone library address variant QW5501 | [DEC] |
-
-The invalid model numbers for the AirData server mean the DST-data and firmware update channels have no server-side identity for this family. Whether the watch accepts the DST data write on hardware is not verified. [DEC][?]
-
-## Session bond behaviour
+## Bond behaviour
 
 The SMP pairing flag is disabled for all four models, so the new-connection flow never triggers a system bond request. [DEC] The no-pairing flag is enabled, so the legacy pairing flow is skipped. [DEC] The create-bond flag is disabled. [DEC] The client-identifier write at step 6 of the new-connection sequence acts as the pairing record: the watch stores the ten identifier bytes, and later reconnects compare them. [DEC]
 
@@ -346,7 +363,9 @@ Whether family 7 and 8 hardware requires or supports an OS-level bond is not ver
 
 The four models share one handler, one payload set and one capability set. The decompiled artifacts evaluate every capability flag identically for all four models. [DEC] The only model-dependent values are the family index itself (7 for SHB-100 and EQB-600, 8 for SHB-200 and EQB-700) and the advertised name. [DEC] No payload or sequence difference between the four models is present in the artifacts. [DEC] Whether the hardware differs is not verified. [?]
 
-## Quirks and open questions
+## Verification status
+
+Verification marks: [DEC] derived from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers these models. The community captures at /tmp/trrrst-watch cover the F-B100W (family qw3552) and the notes at /tmp/dakk-protocol.md cover the GBD-200 (family qw3475). Neither covers the SHB-100, SHB-200, EQB-600 or EQB-700, so every statement in this document rests on the decompiled artifacts alone and needs hardware verification [?].
 
 ### Quirks
 
@@ -365,8 +384,6 @@ The four models share one handler, one payload set and one capability set. The d
 5. The setting-for-basic, setting-for-ALM, setting-for-TMR, DST-flag, setting-for-hand-set and setting-for-STW payload layouts. The characteristics exist in the shared client, but the connect sequence of this family does not read them and no layout was recovered for these models. [?]
 6. Whether kinds 5, 9, 10 and 128 can occur on family 7 and 8 hardware, and what the watch expects in those sessions. [?]
 7. Whether an OS-level bond is required or supported. [?]
-
-## Verification status
 
 - [DEC] Everything in this document: model list, handler routing, service and characteristic UUIDs, connection sequence, payload layouts, bulk transfer framing, capability flags, pairing behaviour. Derived from the decompiled Casio software artifacts.
 - [HW] Nothing. No community project or hardware capture covers the SHB-100, SHB-200, EQB-600 or EQB-700. The community project at /tmp/trrrst-watch covers the F-B100W (family qw3552) and the notes at /tmp/dakk-protocol.md cover the GBD-200 (family qw3475).
