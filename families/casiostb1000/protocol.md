@@ -1,10 +1,8 @@
-# STB-1000 family protocol map
-
-Family index 4, connection handler CasioStb1000Handler, handler switch case 5. One model: STB-1000. The family uses direct GATT characteristic access and does not use the all-features tunnel.
-
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community hardware captures exist for this model. Every statement below carries [DEC] or [?] only.
+# CasioStb1000 family protocol map
 
 ## Scope
+
+Family index 4, connection handler CasioStb1000Handler, handler switch case 5. One model: STB-1000. The family uses direct GATT characteristic access and does not use the all-features tunnel.
 
 | Model enum | Advertised contain-name | Family index | Handler switch case | Handler |
 |---|---|---|---|---|
@@ -14,11 +12,7 @@ The advertised name carries the prefix "CASIO " before the contain-name, giving 
 
 The handler factory routes switch case 5 to CasioStb1000Handler unconditionally. There is no alternate connect type for this family. [DEC]
 
-## Transport model
-
 This family does not use the all-features tunnel. The capability flag isUseAllFeatures() evaluates false because the model index 4 is below the threshold of 9. [DEC] Every feature access is a direct GATT read or write on the characteristic that carries the value. There is no ALL_REQ or ALL_FEAT endpoint, no opcode byte prefix, and no tunnel error notification.
-
-The connection kind byte in the BLE features characteristic is not read during the configuration session. The handler runs a fixed operation sequence and never calls the kind-setting method. [DEC] How the watch decides to connect, and whether the connection kind influences behaviour outside the configuration handler, is not recovered. [?]
 
 ## GATT services and characteristics
 
@@ -52,7 +46,11 @@ Characteristics accessed during the configuration session: [DEC]
 
 The CCC descriptor is 00002902-0000-1000-8000-00805f9b34fb on every notifying characteristic. The enable value is 01 00 for notifications. [DEC]
 
-## Connect handshake sequence
+## Feature and opcode table
+
+No feature class identifiers or opcodes are used by this family. Every feature access is a direct GATT read or write on the characteristic that carries the value. [DEC]
+
+## Connect sequence
 
 The handler is a message-driven state machine. Each step lists the trigger message, the GATT operation, and the characteristic. All steps are [DEC].
 
@@ -80,42 +78,9 @@ This chain runs when the watch sends a notification on the destination of key co
 
 The session finishes when both phases are complete. A 60 second no-response timer fails the session if the notified-setting phase does not complete after the write-setting phase. [DEC]
 
-## BLE settings payload
+## Connection kinds
 
-The Setting for BLE characteristic holds the BLE link and alert preferences. For this legacy family the payload offsets differ from the all-features layout. [DEC]
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 to 2 | 3 | Alert bitfields for notification categories |
-| 3 | 1 | Vibration pattern and alarm sound |
-| 4 | 1 | Flags including the disable-MTU-request bit 0x08 |
-| 5 to 6 | 2 | Connection interval, little-endian, units of 1.25 ms |
-| 7 to 8 | 2 | Slave latency, little-endian |
-| 9 | 1 | Termination request, 0 terminate, 3 terminate and advertise |
-| 17 | 1 | Auto reconnect hour, bits 0 to 6, bit 7 set means disabled |
-| 18 | 1 | Auto reconnect minute, 0 to 59 |
-| 19 | 1 | Connecting period in minutes |
-
-The offsets 17, 18 and 19 apply because isUseAllFeatures() is false. All-features families use offsets 11, 12 and 13 instead. [DEC]
-
-On read-modify-write during connect, updateCwfsSBLE applies these changes for this model: [DEC]
-
-1. isUseReadConnectionInterval() is false, so the connection interval is rewritten. isUseShortConnectionInterval() is false and isEnableHighPerformanceMode() is false, so setBLEHighPerformanceMode(false) runs. This sets bytes 5 to 6 to 240 little-endian (300 ms divided by 1.25 ms), byte 7 to 4, and byte 8 to 0.
-2. isPartTimeLink() is false, so the auto reconnect hour and minute are not validated or replaced.
-3. isUseSpecificateSettingForBLEValue() is false, so the alert bitfields in bytes 0 to 3 are not overwritten.
-
-The default auto reconnect time is 05:00 because isLegacyDefaultAutoReconnectTime() is true. The non-legacy default is 00:30. [DEC]
-
-## DST flag payload
-
-The DST flag characteristic carries city and summer time data. The payload is at least 17 bytes. [DEC]
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 to 2 | 3 | City code as three ASCII characters |
-| remaining | varies | Summer time flags per city, time zone offset |
-
-The checkAndUpdateCwfsDf function iterates the bundled city list and rewrites the summer time flag for each city. When the city code matches the extra-city code, it also validates the time zone against the stored extra city and falls back to the UTC city on mismatch. [DEC] The exact bit layout of the summer time flags is not recovered. [?]
+The connection kind byte in the BLE features characteristic is not read during the configuration session. The handler runs a fixed operation sequence and never calls the kind-setting method. [DEC] How the watch decides to connect, and whether the connection kind influences behaviour outside the configuration handler, is not recovered. [?]
 
 ## Capability matrix
 
@@ -178,6 +143,45 @@ Flag values: [DEC]
 | getGoogleAnalyticsDataType | usage-statistics version 1 |
 | getDstIdModelNumForAirDataServer | "0000" (no DST data server model) |
 
+## Payload layouts
+
+### BLE settings payload
+
+The Setting for BLE characteristic holds the BLE link and alert preferences. For this legacy family the payload offsets differ from the all-features layout. [DEC]
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 to 2 | 3 | Alert bitfields for notification categories |
+| 3 | 1 | Vibration pattern and alarm sound |
+| 4 | 1 | Flags including the disable-MTU-request bit 0x08 |
+| 5 to 6 | 2 | Connection interval, little-endian, units of 1.25 ms |
+| 7 to 8 | 2 | Slave latency, little-endian |
+| 9 | 1 | Termination request, 0 terminate, 3 terminate and advertise |
+| 17 | 1 | Auto reconnect hour, bits 0 to 6, bit 7 set means disabled |
+| 18 | 1 | Auto reconnect minute, 0 to 59 |
+| 19 | 1 | Connecting period in minutes |
+
+The offsets 17, 18 and 19 apply because isUseAllFeatures() is false. All-features families use offsets 11, 12 and 13 instead. [DEC]
+
+On read-modify-write during connect, updateCwfsSBLE applies these changes for this model: [DEC]
+
+1. isUseReadConnectionInterval() is false, so the connection interval is rewritten. isUseShortConnectionInterval() is false and isEnableHighPerformanceMode() is false, so setBLEHighPerformanceMode(false) runs. This sets bytes 5 to 6 to 240 little-endian (300 ms divided by 1.25 ms), byte 7 to 4, and byte 8 to 0.
+2. isPartTimeLink() is false, so the auto reconnect hour and minute are not validated or replaced.
+3. isUseSpecificateSettingForBLEValue() is false, so the alert bitfields in bytes 0 to 3 are not overwritten.
+
+The default auto reconnect time is 05:00 because isLegacyDefaultAutoReconnectTime() is true. The non-legacy default is 00:30. [DEC]
+
+### DST flag payload
+
+The DST flag characteristic carries city and summer time data. The payload is at least 17 bytes. [DEC]
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 to 2 | 3 | City code as three ASCII characters |
+| remaining | varies | Summer time flags per city, time zone offset |
+
+The checkAndUpdateCwfsDf function iterates the bundled city list and rewrites the summer time flag for each city. When the city code matches the extra-city code, it also validates the time zone against the stored extra city and falls back to the UTC city on mismatch. [DEC] The exact bit layout of the summer time flags is not recovered. [?]
+
 ## Bulk transfers
 
 No bulk transfer channels are used. The DRSP and CONVOY characteristics are not accessed by this handler. No bulk transfer categories apply. [DEC]
@@ -188,11 +192,13 @@ The SMP pairing flag isSmpPairing() is false. The create-bond flag isNeedCreateB
 
 The bond flow in the write path checks the system bond state after writing Setting for BLE. When the device is not bonded and isNoPairing() is false, a pairing task runs that can call the system createBond API. [DEC] Whether this produces a bond on the STB-1000 is not verified on hardware. [?]
 
-## Differences from other families
+## Differences between models
 
 The STB-1000 is the only model at family index 4. It sits between the G-Shock type B families at index 2 and 3 and the EQB-500 at index 5. Compared to the EQB family handlers, the STB-1000 handler uses nine primary services instead of two, writes the control name to the key commander destination, reads and writes the DST flag, and does not read the basic setting or the DST watch state. [DEC]
 
 ## Verification status
+
+Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community hardware captures exist for this model. Every statement in this document carries [DEC] or [?] only.
 
 | Claim | Mark |
 |---|---|
