@@ -31,9 +31,9 @@ The table lists the services and characteristics this family's connect flow touc
 
 The multiple-packed flag is true for this model, so the multiple channel activates when its CCC is written and the negotiated MTU is at least 185 bytes [DEC]. The handler reads the DST state through the multiple channel when it is active [DEC].
 
-## All-features tunneling
+## All-features tunnelling
 
-The model flag for all-features tunneling is set [DEC]. A read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0. A write sends opcode plus payload to ALL_FEAT with at most 20 bytes total. A notification whose first byte is 0xFF signals an error with the status in byte 1. Requests are serialised on one queue with a 10 second timeout each [DEC]. The multiple-packed variant packs several class reads into one request on MULTIPLE_ALL_REQ: byte 0 holds the request count, then each entry holds a class byte followed by its option bytes, with a 0x00 placeholder when no option exists [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW].
+The model flag for all-features tunnelling is set [DEC]. A read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0. A write sends opcode plus payload to ALL_FEAT with at most 20 bytes total. A notification whose first byte is 0xFF signals an error with the status in byte 1. Requests are serialised on one queue with a 10 second timeout each [DEC]. The multiple-packed variant packs several class reads into one request on MULTIPLE_ALL_REQ: byte 0 holds the request count, then each entry holds a class byte followed by its option bytes, with a 0x00 placeholder when no option exists [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW].
 
 ## Connect sequence
 

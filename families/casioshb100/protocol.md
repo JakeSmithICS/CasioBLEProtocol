@@ -58,9 +58,9 @@ Characteristics in the shared client under the watch features service unless not
 | Alert level | 00002a06-0000-1000-8000-00805f9b34fb under 26eb0005 | notify | Watch-to-phone find me | [DEC] |
 | TX power level | 00002a07-0000-1000-8000-00805f9b34fb under 00001804 | read | Connection readiness check | [DEC] |
 
-The all-features tunneling characteristics 26eb002c (read request) and 26eb002d (all features) exist in the shared client code, but the model flag for all-features tunneling is disabled for all four models of this family. [DEC] The transport is negotiated at discovery time: the client tunnels all feature access through 26eb002c and 26eb002d only when the watch exposes the all-features characteristic, and otherwise reads and writes the characteristics above directly. [DEC] Whether family 7 and 8 hardware exposes the tunneling characteristics is not verified. [?]
+The all-features tunnelling characteristics 26eb002c (read request) and 26eb002d (all features) exist in the shared client code, but the model flag for all-features tunnelling is disabled for all four models of this family. [DEC] The transport is negotiated at discovery time: the client tunnels all feature access through 26eb002c and 26eb002d only when the watch exposes the all-features characteristic, and otherwise reads and writes the characteristics above directly. [DEC] Whether family 7 and 8 hardware exposes the tunnelling characteristics is not verified. [?]
 
-When tunneling is active, each characteristic above is addressed by a one-byte class identifier written to 26eb002c for reads and prepended to writes on 26eb002d. The class identifiers for this family are: BLE features 0x10, setting for BLE 0x11, setting for basic 0x13, setting for ALM 0x15, setting for TMR 0x18, setting for hand set 0x1A, setting for STW 0x1C, DST watch state 0x1D, DST setting 0x1E, city name 0x1F, version information 0x20, app information 0x22, watch name 0x23, current time 0x09. [DEC]
+When tunnelling is active, each characteristic above is addressed by a one-byte class identifier written to 26eb002c for reads and prepended to writes on 26eb002d. The class identifiers for this family are: BLE features 0x10, setting for BLE 0x11, setting for basic 0x13, setting for ALM 0x15, setting for TMR 0x18, setting for hand set 0x1A, setting for STW 0x1C, DST watch state 0x1D, DST setting 0x1E, city name 0x1F, version information 0x20, app information 0x22, watch name 0x23, current time 0x09. [DEC]
 
 ## Connection sequence
 
@@ -358,7 +358,7 @@ The four models share one handler, one payload set and one capability set. The d
 
 ### Open questions
 
-1. Whether family 7 and 8 hardware exposes the all-features tunneling characteristics 26eb002c and 26eb002d. The model flag says no, the transport code negotiates at discovery time. [?]
+1. Whether family 7 and 8 hardware exposes the all-features tunnelling characteristics 26eb002c and 26eb002d. The model flag says no, the transport code negotiates at discovery time. [?]
 2. The full BLE-features payload layout beyond the connection-kind byte. [?]
 3. The byte-level encoding of the usage-statistics counters. [?]
 4. The exact CONVOY block segmentation of the DST data write. [?]

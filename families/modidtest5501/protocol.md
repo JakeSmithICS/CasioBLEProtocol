@@ -32,9 +32,9 @@ The table lists the services and characteristics this family's connect flow touc
 
 The UUID constructor in the artifacts formats negative prefix values into the standard Bluetooth base UUID, which produces the ffffff26 and ffffff27 forms above. Whether a watch exposes those dedicated characteristics is unverified [?]. The expected access path is the all-features tunnel below [DEC].
 
-## All-features tunneling
+## All-features tunnelling
 
-The model flag for all-features tunneling is set, because family index 11 sorts after the tunneling threshold in the model enum [DEC]. When the discovered GATT database contains the ALL_FEAT characteristic, the connection layer creates the tunneling server and every feature read or write with a class identifier goes through it [DEC]: a read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0, a write sends opcode plus payload to ALL_FEAT with at most 20 bytes total, and a notification whose first byte is 0xFF signals an error with the status in byte 1 [DEC]. Requests are serialised on one queue with a 10 second timeout each [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW]. When the watch lacks the ALL_FEAT characteristic, reads fall back to the dedicated characteristics listed above [DEC][?].
+The model flag for all-features tunnelling is set, because family index 11 sorts after the tunnelling threshold in the model enum [DEC]. When the discovered GATT database contains the ALL_FEAT characteristic, the connection layer creates the tunnelling server and every feature read or write with a class identifier goes through it [DEC]: a read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0, a write sends opcode plus payload to ALL_FEAT with at most 20 bytes total, and a notification whose first byte is 0xFF signals an error with the status in byte 1 [DEC]. Requests are serialised on one queue with a 10 second timeout each [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW]. When the watch lacks the ALL_FEAT characteristic, reads fall back to the dedicated characteristics listed above [DEC][?].
 
 ## Connect sequence
 
@@ -275,7 +275,7 @@ The family has one model, so there are no intra-family differences. The handler 
 
 ## Verification status
 
-[DEC] items: the model-to-family mapping, the dispatch case, the handler structure, the six-step connect sequence, the terminate task, the tunneling mechanism, every capability flag value, the VERSION_INFO offsets, the APP_INFO-free and time-write-free flow.
+[DEC] items: the model-to-family mapping, the dispatch case, the handler structure, the six-step connect sequence, the terminate task, the tunnelling mechanism, every capability flag value, the VERSION_INFO offsets, the APP_INFO-free and time-write-free flow.
 
 [HW] items: none for this model. The all-features tunnel and the DRSP/CONVOY mechanism were captured on other families' hardware only (trrrst-watch on F-B100W, dakk protocol notes on GBD-200) [HW].
 

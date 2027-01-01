@@ -35,7 +35,7 @@ All feature access tunnels through two characteristics on the primary service 26
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC] |
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel | [DEC] |
 
-The tunneling rules, error format, timeouts and CCC descriptor usage match the shared transport document. This family enables the multiple-packed variant of the tunneling. [DEC]
+The tunnelling rules, error format, timeouts and CCC descriptor usage match the shared transport document. This family enables the multiple-packed variant of the tunnelling. [DEC]
 
 ### New connection
 
@@ -174,10 +174,10 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 | isUseReadAndWriteCityNameOnUpdateROM | City names rewritten on firmware update | [DEC] |
 | isPartTimeLink | Part-time link session model | [DEC] |
 | isPartTimeLinkAndAlwaysConnect | Always-connect session model | [DEC] |
-| isUseMultiple | Multiple-packed tunneling variant | [DEC] |
+| isUseMultiple | Multiple-packed tunnelling variant | [DEC] |
 | isUseNotificationManagerServer | Notification manager server | [DEC] |
 | isUseReadConnectionInterval | Connection interval bytes stay unchanged on connect | [DEC] |
-| isUseAllFeatures | All-features tunneling transport | [DEC] |
+| isUseAllFeatures | All-features tunnelling transport | [DEC] |
 | isUseAirDataAllFile | Full AirData file set | [DEC] |
 | isUseBleFirmAirData | BLE firmware update channel | [DEC] |
 | isUseGoogleAnalyticsData | Usage-statistics transfer on connect | [DEC] |
@@ -305,7 +305,7 @@ The watch software server number is the only flag value that splits the family. 
 
 - Family index, model list, handler name and switch cases
 - GATT service and characteristic UUIDs, including the multiple-packed endpoints
-- All-features tunneling rules, error format, timeouts
+- All-features tunnelling rules, error format, timeouts
 - Connect handshake sequence, both new-connect and reconnect paths
 - Connection-kind dispatch including always-connect kinds 9 to 14
 - Capability flags and their per-model values

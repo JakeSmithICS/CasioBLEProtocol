@@ -42,7 +42,7 @@ All feature access tunnels through two characteristics on the primary service 26
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC] |
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel, unused in this family | [DEC] |
 
-A read writes the opcode to ALL_REQ with write type no-response, and the answer arrives as an ALL_FEAT notification with the same opcode at index 0. [DEC] A write sends opcode plus payload to ALL_FEAT with write type default, truncated to 20 bytes total. [DEC] A notification whose first byte is 0xFF signals an error, and the next byte holds the status code. [DEC] Read timeouts sit at 10 seconds, and requests run on one serialised queue. [DEC] This family does not use the multiple-packed variant of the tunneling. [DEC]
+A read writes the opcode to ALL_REQ with write type no-response, and the answer arrives as an ALL_FEAT notification with the same opcode at index 0. [DEC] A write sends opcode plus payload to ALL_FEAT with write type default, truncated to 20 bytes total. [DEC] A notification whose first byte is 0xFF signals an error, and the next byte holds the status code. [DEC] Read timeouts sit at 10 seconds, and requests run on one serialised queue. [DEC] This family does not use the multiple-packed variant of the tunnelling. [DEC]
 
 ### New connection
 
@@ -145,7 +145,7 @@ The DST write-back on connect modifies the state blocks rather than echoing them
 
 ### Features this family does not use
 
-The capability flags gate out the notification manager, call and SMS alerts, heart rate, the exercise profile 0x2D, the user-profile feature 0x45, stopwatch target time 0x29, program timer 0x2A, tide data, swim data, mode customisation and the multiple-packed tunneling. [DEC] Family 16 also gates out alarms, reminders, location and radio information and the five-city world time. [DEC]
+The capability flags gate out the notification manager, call and SMS alerts, heart rate, the exercise profile 0x2D, the user-profile feature 0x45, stopwatch target time 0x29, program timer 0x2A, tide data, swim data, mode customisation and the multiple-packed tunnelling. [DEC] Family 16 also gates out alarms, reminders, location and radio information and the five-city world time. [DEC]
 
 ## Capability matrix
 
@@ -157,7 +157,7 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 |---|---|---|
 | isPartTimeLink | Part-time link session model | [DEC] |
 | isNoPairing | No legacy pairing flow | [DEC] |
-| isUseAllFeatures | All-features tunneling transport | [DEC] |
+| isUseAllFeatures | All-features tunnelling transport | [DEC] |
 | isUseAirDataAllFile | Full AirData file set | [DEC] |
 | isUseWatchSoft | Watch software update channel | [DEC] |
 | isNeedUpdateBleFirmBeforeWriteWatchSoft | BLE firmware updates before watch software | [DEC] |

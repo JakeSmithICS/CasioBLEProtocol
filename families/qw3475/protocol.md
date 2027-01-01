@@ -228,7 +228,7 @@ Flags evaluated from the decompiled device type definitions for family index 22 
 | Basic setting read and write on update | feature `0x13` [DEC][HW] |
 | Part-time link with always-connect behaviour | connection model [DEC] |
 | Multiple-packed all-features mode | transport [DEC] |
-| All-features tunneling | transport [DEC] |
+| All-features tunnelling | transport [DEC] |
 | Read connection interval from the watch | BLE_SETTINGS handling [DEC] |
 | Specific BLE setting value modification | BLE_SETTINGS handling [DEC] |
 | AirData all-file transfer | update sequence [DEC] |

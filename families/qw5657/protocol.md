@@ -27,7 +27,7 @@ The primary GATT service is the Casio watch features service, UUID 26eb000d-b012
 
 ## Connection sequence
 
-All feature reads and writes travel through All Features tunneling on this family, because the all-features flag is enabled. A read writes the one-byte class id, plus an optional parameter byte, to the read-request characteristic 26eb002c with write-no-response. The answer arrives as a notification on the all-features characteristic 26eb002d with the class id as first byte. A write sends the class id followed by the payload, at most 20 bytes total, to 26eb002d with write-with-response. An error arrives as a notification whose class byte is 0xFF. Each tunnelled call times out after 10 seconds. [DEC] [HW: sibling families]
+All feature reads and writes travel through All Features tunnelling on this family, because the all-features flag is enabled. A read writes the one-byte class id, plus an optional parameter byte, to the read-request characteristic 26eb002c with write-no-response. The answer arrives as a notification on the all-features characteristic 26eb002d with the class id as first byte. A write sends the class id followed by the payload, at most 20 bytes total, to 26eb002d with write-with-response. An error arrives as a notification whose class byte is 0xFF. Each tunnelled call times out after 10 seconds. [DEC] [HW: sibling families]
 
 ### First half, new connect
 

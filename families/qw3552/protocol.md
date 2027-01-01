@@ -32,7 +32,7 @@ All feature access tunnels through two characteristics on the primary service 26
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC][HW] |
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel, unused in this family | [DEC] |
 
-A read writes the bare opcode to ALL_REQ, and the answer arrives on ALL_FEAT with the same opcode at index 0. A write sends opcode plus payload to ALL_FEAT. A notification whose first byte is 0xFF signals an error. [DEC][HW] Read timeouts sit at 10 seconds. [DEC] This family does not use the multiple-packed variant of the tunneling. [DEC]
+A read writes the bare opcode to ALL_REQ, and the answer arrives on ALL_FEAT with the same opcode at index 0. A write sends opcode plus payload to ALL_FEAT. A notification whose first byte is 0xFF signals an error. [DEC][HW] Read timeouts sit at 10 seconds. [DEC] This family does not use the multiple-packed variant of the tunnelling. [DEC]
 
 ### New connection
 
@@ -147,7 +147,7 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 | isPartTimeLink | Part-time link session model | [DEC] |
 | isUseReadConnectionInterval | Connection interval bytes stay unchanged on connect | [DEC] |
 | isSmpPairing | SMP pairing during first connect | [DEC][HW] |
-| isUseAllFeatures | All-features tunneling transport | [DEC][HW] |
+| isUseAllFeatures | All-features tunnelling transport | [DEC][HW] |
 | isUseAirDataAllFile | Full AirData file set | [DEC] |
 | isUseBleFirmAirData | BLE firmware update channel | [DEC] |
 | isUseWatchSoft | Watch software update channel | [DEC] |

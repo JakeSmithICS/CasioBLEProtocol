@@ -174,7 +174,7 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 | isPartTimeLink | Part-time link session model | [DEC] |
 | isPartTimeLinkAndAlwaysConnect | Always-connect behaviour, skips alert-byte rewrite | [DEC] |
 | isUseMultiple | Multiple-packed all-features transport | [DEC] |
-| isUseAllFeatures | All-features tunneling transport | [DEC] |
+| isUseAllFeatures | All-features tunnelling transport | [DEC] |
 | isUseAirDataAllFile | Full AirData file set | [DEC] |
 | isUseBleFirmAirData | BLE firmware update channel | [DEC] |
 | isUseWatchSoft | Watch software update channel | [DEC] |

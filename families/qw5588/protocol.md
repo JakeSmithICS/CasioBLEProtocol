@@ -31,7 +31,7 @@ All feature access tunnels through two characteristics on the primary service 26
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC] |
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel | [DEC] |
 
-The tunneling rules, error format, timeouts and CCC descriptor usage match the shared transport document. This family does not use the multiple-packed variant of the tunneling. [DEC]
+The tunnelling rules, error format, timeouts and CCC descriptor usage match the shared transport document. This family does not use the multiple-packed variant of the tunnelling. [DEC]
 
 ### New connection
 
@@ -137,7 +137,7 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 |---|---|---|
 | isPartTimeLink | Part-time link session model | [DEC] |
 | isUseReadConnectionInterval | Connection interval bytes stay unchanged on connect | [DEC] |
-| isUseAllFeatures | All-features tunneling transport | [DEC] |
+| isUseAllFeatures | All-features tunnelling transport | [DEC] |
 | isUseAirDataAllFile | Full AirData file set | [DEC] |
 | isUseGoogleAnalyticsData | Usage-statistics transfer on connect | [DEC] |
 | isUseSpecificateSettingForBLEValue | Connect-time BLE_SETTINGS rewrite | [DEC] |
@@ -272,7 +272,7 @@ Both models share the family index, so every family-index comparison evaluates i
 
 - Family index, model list, handler name and switch cases
 - GATT service and characteristic UUIDs
-- All-features tunneling rules, error format, timeouts
+- All-features tunnelling rules, error format, timeouts
 - Connect handshake sequence, both new-connect and reconnect paths
 - Connection-kind dispatch and branch behaviour
 - Capability flags and their per-model values

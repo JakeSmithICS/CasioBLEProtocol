@@ -33,7 +33,7 @@ All feature access tunnels through two characteristics on the primary service 26
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC] |
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel | [DEC] |
 
-The tunneling rules, error format, timeouts and CCC descriptor usage match the shared transport document. This family enables the multiple-packed variant of the tunneling. The client activates that mode when the MTU reported in watch condition reaches 185 bytes. [DEC]
+The tunnelling rules, error format, timeouts and CCC descriptor usage match the shared transport document. This family enables the multiple-packed variant of the tunnelling. The client activates that mode when the MTU reported in watch condition reaches 185 bytes. [DEC]
 
 ### New connection
 
@@ -146,8 +146,8 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 | isEnableTmrSetting | Countdown timer settings access | [DEC] |
 | isPartTimeLink | Part-time link session model | [DEC] |
 | isUseReadConnectionInterval | Connection interval bytes stay unchanged on connect | [DEC] |
-| isUseAllFeatures | All-features tunneling transport | [DEC] |
-| isUseMultiple | Multiple-packed tunneling variant | [DEC] |
+| isUseAllFeatures | All-features tunnelling transport | [DEC] |
+| isUseMultiple | Multiple-packed tunnelling variant | [DEC] |
 | isUseAirDataAllFile | Full AirData file set | [DEC] |
 | isUseBleFirmAirData | BLE firmware update channel | [DEC] |
 | isUseGoogleAnalyticsData | Usage-statistics transfer on connect | [DEC] |
@@ -276,14 +276,14 @@ The HT-DST flag compares both model constants explicitly, so it covers both mode
 
 - Family index, model list, handler name and switch cases
 - GATT service and characteristic UUIDs, including the multiple-packed endpoints
-- All-features tunneling rules, error format, timeouts
+- All-features tunnelling rules, error format, timeouts
 - Connect handshake sequence, both new-connect and reconnect paths
 - Connection-kind dispatch and branch behaviour
 - Capability flags and their per-model values
 - WT2City world-time variant and three-letter city name codes
 - Usage-statistics transfer category, version and size
 - AirData server model numbers for DST data, watch software and BLE firmware
-- Multiple-packed tunneling enabled for this family
+- Multiple-packed tunnelling enabled for this family
 - Absence of the exercise and split record transfers in the handler second half
 
 ### [HW] from hardware captures
@@ -303,4 +303,4 @@ No community hardware captures cover the GMW-BZ5000 or GW-BX5600. The community 
 9. Pairing behaviour on hardware. Both pairing flags are disabled, which leaves the bond flow undefined.
 10. Whether the watch stores step or exercise data reachable through DRSP category 0x11 even though the handler never requests it.
 11. The on-air effect of the HT-DST flag on the DST state and setting encoding.
-12. Multiple-packed tunneling behaviour on hardware. The flag is enabled, no capture confirms the packed exchange.
+12. Multiple-packed tunnelling behaviour on hardware. The flag is enabled, no capture confirms the packed exchange.

@@ -177,7 +177,7 @@ On All-Features models these characteristics are reached through the tunnel, so 
 
 The service affiliation of the three key commander characteristics follows prefix proximity in the decompiled catalogue and is inferred [?]. The tunnel routing maps class 0x19 to the watch features service [DEC].
 
-## All-Features tunneling
+## All-Features tunnelling
 
 All-Features models route nearly every feature access through two characteristics on the watch features service [DEC]:
 

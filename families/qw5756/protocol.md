@@ -166,7 +166,7 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 |---|---|---|
 | isSmpPairing | SMP pairing during first connect | [DEC] |
 | isPartTimeLink | Part-time link session model | [DEC] |
-| isUseAllFeatures | All-features tunneling transport | [DEC] |
+| isUseAllFeatures | All-features tunnelling transport | [DEC] |
 | isUseAirDataAllFile | Full AirData file set | [DEC] |
 | isUseBleFirmAirData | BLE firmware update channel | [DEC] |
 | isUseWatchSoft | Watch software update channel | [DEC] |

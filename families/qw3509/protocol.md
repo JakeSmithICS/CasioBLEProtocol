@@ -37,9 +37,9 @@ The handler declares only the Casio watch features service as primary. [DEC] All
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | write, notify | Bulk transfer payload | [DEC] |
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | write | Notification channel, unused in this family | [DEC] |
 
-A read writes the class byte to ALL_REQ, and the answer arrives on ALL_FEAT with the same class byte at index 0. A write sends class byte plus payload to ALL_FEAT, truncated to 20 bytes total. A notification whose class byte is 0xFF signals an error, with the status in payload byte 0. [DEC] Read and write waits in the tunneling layer time out at 10 seconds. [DEC]
+A read writes the class byte to ALL_REQ, and the answer arrives on ALL_FEAT with the same class byte at index 0. A write sends class byte plus payload to ALL_FEAT, truncated to 20 bytes total. A notification whose class byte is 0xFF signals an error, with the status in payload byte 0. [DEC] Read and write waits in the tunnelling layer time out at 10 seconds. [DEC]
 
-The transport is negotiated at discovery time: the client tunnels only when the watch exposes the ALL_FEAT characteristic. The model flag for all-features tunneling is enabled for all four models, and the payload offsets that depend on that flag use the tunneled layout. [DEC]
+The transport is negotiated at discovery time: the client tunnels only when the watch exposes the ALL_FEAT characteristic. The model flag for all-features tunnelling is enabled for all four models, and the payload offsets that depend on that flag use the tunneled layout. [DEC]
 
 ## Feature table
 
@@ -190,7 +190,7 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 
 | Flag | Effect | Marks |
 |---|---|---|
-| isUseAllFeatures | All-features tunneling transport, tunneled payload offsets, 19-byte watch name | [DEC] |
+| isUseAllFeatures | All-features tunnelling transport, tunneled payload offsets, 19-byte watch name | [DEC] |
 | isEnableAlmSetting | Alarm settings access | [DEC] |
 | isUseOver2AlmSetting | Alarm records span two class identifiers, ALM_1 and ALM_2 reads merge | [DEC] |
 | isEnableTmrSetting | Countdown timer settings access | [DEC] |

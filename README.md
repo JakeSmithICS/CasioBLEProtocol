@@ -7,7 +7,7 @@ Reference for the Bluetooth Low Energy protocol used by Casio connected watches.
 ```
 ├── README.md                 overview and navigation
 ├── docs/                     protocol layers shared by all watches
-│   ├── core-transport.md     GATT structure, message tunneling, bulk transfers
+│   ├── core-transport.md     GATT structure, message tunnelling, bulk transfers
 │   ├── connection-kinds.md   connection reason byte and session shapes
 │   ├── feature-catalogue.md    feature IDs and payload byte layouts
 │   └── sources.md            provenance and verification marks
