@@ -1,6 +1,6 @@
 # CasioBLEProtocol
 
-Reference for the Bluetooth Low Energy protocol used by Casio connected watches. Independent research, not affiliated with Casio. Content is added in stages. See Status.
+Reference for the Bluetooth Low Energy protocol used by Casio connected watches. Independent research, not affiliated with Casio. See Status for coverage.
 
 ## Repository layout
 
@@ -35,10 +35,13 @@ Open [families/INDEX.md](families/INDEX.md) and search for the model name, for e
 | Area | State |
 |---|---|
 | Model index, 141 models to 34 handlers | complete |
-| Family protocol maps | in progress, see [families/INDEX.md](families/INDEX.md) |
-| Core transport documents | in progress |
-| Feature catalogue | in progress |
+| Family protocol maps, all 34 families | complete, one standard template |
+| Core transport documents | complete |
+| Feature catalogue, 89 feature IDs | complete |
+| Project wiki, one page per watch model | complete, 141 pages |
 | F-B100W family (family 32, QW3552) | complete, hardware-verified |
+
+Hardware captures exist for the F-B100W (family 32) and the GBD-200 (family 22). Every other family map rests on decompiled artifacts alone and lists its outstanding hardware verification in its Verification status section.
 
 ## Provenance
 
