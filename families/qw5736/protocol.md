@@ -30,20 +30,54 @@ The handler requires one primary service, the Casio Watch Features service 26eb0
 | DRSP | 26eb0023-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer control | [DEC] |
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC] |
 | Casio Current Time service | 26eb0002-b012-49a8-b1f8-394fb2032b0f | service | Current time source, reached through the tunnel on this family | [DEC] |
-| CURRENT_TIME | 00002a2b-0000-1000-8000-00805f9b34fb | phone to watch, write | Time payload characteristic, tunneled as class 0x09 | [DEC] |
+| CURRENT_TIME | 00002a2b-0000-1000-8000-00805f9b34fb | phone to watch, write | Time payload characteristic, tunnelled as class 0x09 | [DEC] |
 | Tx Power service | 00001804-0000-1000-8000-00805f9b34fb | service | Optional wait-for-connection check | [DEC] |
 | TX_POWER_LEVEL | 00002a07-0000-1000-8000-00805f9b34fb | read | Read when the client waits for connection | [DEC] |
 | CCC descriptor | 00002902-0000-1000-8000-00805f9b34fb | phone to watch, write | Notification enable, value 01 00 | [DEC] |
 
 The artifacts define further characteristics on the Watch Features service under the base 26ebXXXX-b012-49a8-b1f8-394fb2032b0f, for example BLE_FEATURES 26eb000e, BLE_SETTINGS 26eb000f, DST_WATCH_STATE 26eb0025, DST_SETTING 26eb0026, CITY_NAME 26eb0027, VERSION_INFORMATION 26eb0028, APP_INFORMATION 26eb002a and WATCH_NAME 26eb002b. On this family the client does not address them directly. Every access goes through the tunnel classes listed in the feature table. [DEC]
 
-## Feature tunnelling transport
-
 A read writes the bare class byte to ALL_REQ, and the answer arrives as an ALL_FEAT notification with the same class byte at index 0 followed by the payload. A write sends class byte plus payload to ALL_FEAT, capped at 20 bytes total. A notification whose first byte is 0xFF signals an error, and the following byte carries the status. Read and write waits time out at 10 seconds. [DEC]
 
 The packed multi-feature channel stays disabled for this family. The model flag for multiple access is false, so the connect sequence attempts the MULTIPLE_FEAT CCC write, the client finds no multiple server, and the step completes without a write. [DEC]
 
-## Connect handshake
+## Feature and opcode table
+
+Dir uses R for read, W for write and N for notify.
+
+### Time and settings
+
+| ID | Name | Dir | Notes | Marks |
+|---|---|---|---|---|
+| 0x09 | CURRENT_TIME | W | | [DEC] |
+| 0x11 | BLE_SETTINGS | R/W | | [DEC] |
+| 0x13 | BASIC | R/W | Not read during connect on this handler. Flag-gated settings access exists | [DEC][?] |
+| 0x15 | ALM_1 | R/W | Not read during connect on this handler. Alarm settings flag is enabled | [DEC][?] |
+| 0x16 | ALM_2 | R/W | Not read during connect on this handler. The over-two-alarm flag is enabled, so alarm records span two feature IDs | [DEC][?] |
+| 0x18 | TMR | R/W | Not read during connect on this handler. Timer settings flag is enabled | [DEC][?] |
+| 0x2D | EXERCISE | R/W | Not read during connect on this handler. Exercise settings flag is enabled | [DEC][?] |
+
+### World time and DST
+
+| ID | Name | Dir | Notes | Marks |
+|---|---|---|---|---|
+| 0x1D | DST_WATCH_STATE | R/W | | [DEC] |
+| 0x1E | DST_SETTING | R/W | | [DEC] |
+| 0x1F | CITY_NAME | R/W | Read and written during the DST write sequence because the city-name flag is enabled. Layout not recovered | [DEC][?] |
+
+The location-and-radio-information flag is disabled for this model, so the DST write sequence skips that feature, and the sensor-settings flag is disabled as well. [DEC]
+
+### Identity and status
+
+| ID | Name | Dir | Notes | Marks |
+|---|---|---|---|---|
+| 0x10 | BLE_FEATURES | R | | [DEC] |
+| 0x22 | APP_INFO | R/W | | [DEC] |
+| 0x23 | WATCH_NAME | R/W | | [DEC] |
+| 0x26 | MODULE_ID | R | | [DEC] |
+| 0x28 | WATCH_COND | R | | [DEC] |
+
+## Connect sequence
 
 The handler runs a message-driven state machine. Message 999 aborts the session with a failure cause. Step waits time out at 20 seconds, short waits at 10 seconds. [DEC]
 
@@ -86,6 +120,10 @@ Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 2. Kind 128
 10. Write CURRENT_TIME: 0x09 followed by the 10-byte time payload with reason byte 01, written to ALL_FEAT. Kinds 3 and 4 use the no-wait-response variant, which proceeds after 1000 ms without waiting for the write confirmation. [DEC]
 11. Kinds 3 and 4 disconnect at once with a success-and-disconnect cause. Other kinds finish the session. [DEC]
 
+## Connection kinds
+
+The connection kind is payload byte 7 of the BLE_FEATURES read (class 0x10). [DEC]
+
 ### Branch behaviour by connection kind
 
 | Kind | Meaning | New connect | Second half entry | Session end | Marks |
@@ -101,48 +139,6 @@ Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 2. Kind 128
 | 128 | Reconnect after BLE update | rejected | AirData write directly | finish | [DEC] |
 
 Kinds 6, 7, 8, 11 and 17 select dedicated tasks for stopwatch, location-indicator, mission-log, find-me and fish-log sessions in the shared base class. No family 33 feature flag exposes those features, so these kinds should not occur on this model. [DEC][?]
-
-## Feature table
-
-Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify.
-
-### Time and settings
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (1 = manual write on connect) | [DEC] |
-| 0x11 | BLE_SETTINGS | R/W | Connect rewrite sets bytes 0 to 2 to 10 (15 on Qualcomm BT 5.0 stacks), byte 3 to 6, clears bit 0x04 in byte 4 and clears bit 0x08 when the full AirData file set flag is set. Auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12. Invalid values 0xFF and 0xFE get replaced with the default 00:30. Termination byte at 9 (0 = terminate, 3 = terminate and advertise again) | [DEC] |
-| 0x13 | BASIC | R/W | Not read during connect on this handler. Flag-gated settings access exists | [DEC][?] |
-| 0x15 | ALM_1 | R/W | Not read during connect on this handler. Alarm settings flag is enabled | [DEC][?] |
-| 0x16 | ALM_2 | R/W | Not read during connect on this handler. The over-two-alarm flag is enabled, so alarm records span two feature IDs | [DEC][?] |
-| 0x18 | TMR | R/W | Not read during connect on this handler. Timer settings flag is enabled | [DEC][?] |
-| 0x2D | EXERCISE | R/W | Not read during connect on this handler. Exercise settings flag is enabled | [DEC][?] |
-
-The BLE_SETTINGS write path also shifts the auto-reconnect hour and minute to avoid collisions with the automatic time sessions of other paired watches. The model allows 4 automatic time sessions per day, which gives 00:30, 06:30, 12:30 and 18:30 from the default base 00:30. [DEC]
-
-The model sets the high-transparency DST flag. When the phone-computed DST state differs from the watch DST state at the current time write, the client skips the write and returns status 4097, which forces a reconnect to update the DST settings first. [DEC]
-
-### World time and DST
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x1D | DST_WATCH_STATE | R/W | 14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic, 0x04 = automatic replace. City value 0xFFFF marks an empty slot | [DEC] |
-| 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5. Two reads return the two slots | [DEC] |
-| 0x1F | CITY_NAME | R/W | Read and written during the DST write sequence because the city-name flag is enabled. Layout not recovered | [DEC][?] |
-
-The client rewrites the DST_WATCH_STATE payload on connect: watch numbers become 0 and 1, the home city number is replaced with the phone-computed home city, world city slots 2 to 4 are cleared to 0xFFFF, and the home DST state is recomputed. The automatic-replace state bit exists in the artifacts, but the model flag for automatic DST replace is disabled. [DEC]
-
-The location-and-radio-information flag is disabled for this model, so the DST write sequence skips that feature, and the sensor-settings flag is disabled as well. [DEC]
-
-### Identity and status
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x10 | BLE_FEATURES | R | Payload byte 7 holds the connection kind | [DEC] |
-| 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier | [DEC] |
-| 0x23 | WATCH_NAME | R/W | UTF-8, zero-padded, truncated to the limited watch name length | [DEC] |
-| 0x26 | MODULE_ID | R | Module identifier as a hex string, stored when it differs from the stored value | [DEC] |
-| 0x28 | WATCH_COND | R | Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3 (value 1), MTU u16le at 4, log-data status at 6 (1 or 2 means data waiting), modified flags at 7 (bit 0 = Bluetooth settings, bit 1 = home city DST, bit 2 = status change not permitted), lifelog status at 8 | [DEC] |
 
 ## Capability matrix
 
@@ -229,29 +225,51 @@ The DEX skip flag is disabled, so the DEX request and write-back run on every co
 | getBleFirmFileNameIdForAirDataServer | "03" | [DEC] |
 | getTzLibDstIdConvertAddress | timezone library address variant QW5713 | [DEC] |
 
-## Bulk transfers
+## Payload layouts
 
-Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. [DEC]
+Payload offsets exclude the class byte.
 
-DRSP request packet, phone to watch, 5 bytes. [DEC]
+### Current time (class 0x09, write)
 
-| Field | Offset | Size | Meaning |
-|---|---|---|---|
-| Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
-| Category | 1 | 1 | Transfer category, see the table below |
-| Length | 2 | 3 | Length little-endian 24-bit, zero on start for watch-driven transfers |
+10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (1 = manual write on connect) [DEC]
 
-The DRSP notification packet from the watch carries command at 0, category at 1, total length little-endian 24-bit at 2 to 4, and unit little-endian 16-bit at 5 to 6. [DEC] CONVOY notifications carry raw payload blocks, and the receiver concatenates them until the announced length arrives. [DEC] A two-byte CONVOY notification with bytes 03 00 cancels the transfer. [DEC] Transfer timeouts sit at 5 seconds, and the DRSP write timeout sits at 20 seconds. [DEC]
+### BLE settings (class 0x11, read and write)
 
-### Categories this family uses
+Connect rewrite sets bytes 0 to 2 to 10 (15 on Qualcomm BT 5.0 stacks), byte 3 to 6, clears bit 0x04 in byte 4 and clears bit 0x08 when the full AirData file set flag is set. Auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12. Invalid values 0xFF and 0xFE get replaced with the default 00:30. Termination byte at 9 (0 = terminate, 3 = terminate and advertise again) [DEC]
 
-| Category | Data | Finish behaviour | Marks |
-|---|---|---|---|
-| 0x05 | Usage statistics, version 16 layout, 220 bytes fixed | new connections commit with command 4, reconnects abort with command 3 on timeout | [DEC] |
-| 0x11 | Lifelog record | watch-driven, start with length zero, watch announces the total length | [DEC] |
-| 0x28 | DEX block write, phone to watch | start with length 77, then 77 payload bytes on CONVOY in MTU-sized chunks | [DEC] |
+The BLE_SETTINGS write path also shifts the auto-reconnect hour and minute to avoid collisions with the automatic time sessions of other paired watches. The model allows 4 automatic time sessions per day, which gives 00:30, 06:30, 12:30 and 18:30 from the default base 00:30. [DEC]
 
-The receive path applies no byte inversion and no CRC check to these categories. The DEX write path chunks the payload by the negotiated MTU minus 4 bytes and applies no inversion and no CRC. The inversion and the CRC-16 belong to the sector-based write path used for firmware and AirData blocks. [DEC] The lifelog record layout is not recovered. [?]
+### DST watch state (class 0x1D, read and write)
+
+14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic, 0x04 = automatic replace. City value 0xFFFF marks an empty slot [DEC]
+
+The model sets the high-transparency DST flag. When the phone-computed DST state differs from the watch DST state at the current time write, the client skips the write and returns status 4097, which forces a reconnect to update the DST settings first. [DEC]
+
+The client rewrites the DST_WATCH_STATE payload on connect: watch numbers become 0 and 1, the home city number is replaced with the phone-computed home city, world city slots 2 to 4 are cleared to 0xFFFF, and the home DST state is recomputed. The automatic-replace state bit exists in the artifacts, but the model flag for automatic DST replace is disabled. [DEC]
+
+### DST setting (class 0x1E, read and write)
+
+6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5. Two reads return the two slots [DEC]
+
+### BLE features (class 0x10, read)
+
+Payload byte 7 holds the connection kind [DEC]
+
+### App info (class 0x22, read and write)
+
+11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier [DEC]
+
+### Watch name (class 0x23, read and write)
+
+UTF-8, zero-padded, truncated to the limited watch name length [DEC]
+
+### Module ID (class 0x26, read)
+
+Module identifier as a hex string, stored when it differs from the stored value [DEC]
+
+### Watch condition (class 0x28, read)
+
+Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3 (value 1), MTU u16le at 4, log-data status at 6 (1 or 2 means data waiting), modified flags at 7 (bit 0 = Bluetooth settings, bit 1 = home city DST, bit 2 = status change not permitted), lifelog status at 8 [DEC]
 
 ### Usage statistics layout (category 0x05, version 16, 220 bytes)
 
@@ -279,7 +297,31 @@ Named fields from the parser constants in the artifacts. [DEC]
 
 The parser also defines a data B group of 7 records of 2 bytes, and its exact offset overlaps the named fields above. The placement is not fully resolved. [DEC][?] Scaling and encoding per field are not recovered. [?]
 
-## Bond behaviour per model
+## Bulk transfers
+
+Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. [DEC]
+
+DRSP request packet, phone to watch, 5 bytes. [DEC]
+
+| Field | Offset | Size | Meaning |
+|---|---|---|---|
+| Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
+| Category | 1 | 1 | Transfer category, see the table below |
+| Length | 2 | 3 | Length little-endian 24-bit, zero on start for watch-driven transfers |
+
+The DRSP notification packet from the watch carries command at 0, category at 1, total length little-endian 24-bit at 2 to 4, and unit little-endian 16-bit at 5 to 6. [DEC] CONVOY notifications carry raw payload blocks, and the receiver concatenates them until the announced length arrives. [DEC] A two-byte CONVOY notification with bytes 03 00 cancels the transfer. [DEC] Transfer timeouts sit at 5 seconds, and the DRSP write timeout sits at 20 seconds. [DEC]
+
+### Categories this family uses
+
+| Category | Data | Finish behaviour | Marks |
+|---|---|---|---|
+| 0x05 | Usage statistics, version 16 layout, 220 bytes fixed | new connections commit with command 4, reconnects abort with command 3 on timeout | [DEC] |
+| 0x11 | Lifelog record | watch-driven, start with length zero, watch announces the total length | [DEC] |
+| 0x28 | DEX block write, phone to watch | start with length 77, then 77 payload bytes on CONVOY in MTU-sized chunks | [DEC] |
+
+The receive path applies no byte inversion and no CRC check to these categories. The DEX write path chunks the payload by the negotiated MTU minus 4 bytes and applies no inversion and no CRC. The inversion and the CRC-16 belong to the sector-based write path used for firmware and AirData blocks. [DEC] The lifelog record layout is not recovered. [?]
+
+## Bond behaviour
 
 The model sets the SMP pairing flag. On a new connection with kind 0, 1, 9 or 10 the client checks the bond state after reading BLE_FEATURES. An unbonded watch triggers the system bond flow with PIN bytes 00 and a 60 second timeout, and the configuration waits for bonding before service discovery completes. A bonded watch continues directly to the APP_INFO write. [DEC]
 
