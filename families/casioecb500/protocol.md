@@ -1,10 +1,8 @@
-# ECB-500 family protocol map
-
-Family index 6, connection handler CasioEcb500Handler, handler switch case 8. One model: ECB-500. An alternate connect path uses CasioEqb500FindMeHandler when the connect type is find me. The family uses direct GATT characteristic access and does not use the all-features tunnel.
-
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community hardware captures exist for this model. Every statement below carries [DEC] or [?] only.
+# CasioEcb500 family protocol map
 
 ## Scope
+
+Family index 6, connection handler CasioEcb500Handler, handler switch case 8. One model: ECB-500. An alternate connect path uses CasioEqb500FindMeHandler when the connect type is find me. The family uses direct GATT characteristic access and does not use the all-features tunnel.
 
 | Model enum | Advertised contain-name | Family index | Handler switch case | Handler |
 |---|---|---|---|---|
@@ -14,17 +12,7 @@ The advertised name carries the prefix "CASIO " before the contain-name, giving 
 
 The handler factory routes switch case 8 by connect type. Connect type NORMAL selects CasioEcb500Handler. Any other connect type selects CasioEqb500FindMeHandler. [DEC] Family index 6 is shared with the EQB-510, which has its own normal handler CasioEqb510Handler at switch case 7. [DEC]
 
-## Connect types
-
-The connection client defines two connect types: NORMAL and FINDME. [DEC] The FINDME type is set when a configuration session finishes with the find-me success cause and routes the next connection to the find-me handler. [DEC] The find-me handler for this family is documented in the EQB-500 family map. It declares only the Casio immediate alert service 26eb0005-b012-49a8-b1f8-394fb2032b0f as primary and runs a three-step sequence: enable alert level notifications, enable the virtual server command setting notification, finish. [DEC]
-
-During a FINDME connection the signal strength polling reads the device name characteristic on the generic access service instead of the TX power level characteristic on the TX power service. [DEC]
-
-## Transport model
-
 This family does not use the all-features tunnel. The capability flag isUseAllFeatures() evaluates false because the model index 6 is below the threshold of 9. [DEC] Every feature access is a direct GATT read or write on the characteristic that carries the value.
-
-The connection kind byte in the BLE features characteristic is not read during the configuration session. The handler runs a fixed operation sequence and never calls the kind-setting method. [DEC]
 
 ## GATT services and characteristics
 
@@ -54,7 +42,11 @@ The watch features service 26eb000d-b012-49a8-b1f8-394fb2032b0f, the Casio immed
 
 The CCC descriptor is 00002902-0000-1000-8000-00805f9b34fb. The enable value is 01 00 for notifications. [DEC]
 
-## Normal connect handshake
+## Feature and opcode table
+
+No feature class identifiers or opcodes are used by this family. Every feature access is a direct GATT read or write on the characteristic that carries the value. [DEC]
+
+## Connect sequence
 
 The handler is a message-driven state machine. All steps are [DEC].
 
@@ -96,70 +88,15 @@ This chain runs when the watch sends an A_NOT_W_REQ_NOT notification carrying se
 3. Write the current time to 00002a2b on the Casio current time service 26eb0002.
 4. On write completion, mark the notified-setting phase complete.
 
-## Alarm setting payload
+### Connect types
 
-The alarm setting characteristic carries the alarm records. The decompiled artifacts define a four-byte record per alarm. [DEC]
+The connection client defines two connect types: NORMAL and FINDME. [DEC] The FINDME type is set when a configuration session finishes with the find-me success cause and routes the next connection to the find-me handler. [DEC] The find-me handler for this family is documented in the EQB-500 family map. It declares only the Casio immediate alert service 26eb0005-b012-49a8-b1f8-394fb2032b0f as primary and runs a three-step sequence: enable alert level notifications, enable the virtual server command setting notification, finish. [DEC]
 
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 1 | Flags: 0x40 alarm on daily, 0x20 one time, 0x10 snooze, 0x80 hourly chime on alarm 1 only |
-| 1 | 1 | Reserved |
-| 2 | 1 | Hour, 0 to 23 |
-| 3 | 1 | Minute, 0 to 59 |
+During a FINDME connection the signal strength polling reads the device name characteristic on the generic access service instead of the TX power level characteristic on the TX power service. [DEC]
 
-The over-two-alarm capability flag isUseOver2AlmSetting() is true for this model. On all-features families this splits the five alarms across two feature identifiers, 0x15 for alarm 1 and 0x16 for alarms 2 to 5. On this legacy family the split does not apply because the split read requires the all-features server, which is absent. [DEC] How many alarm records the single direct read returns is not recovered. [?]
+## Connection kinds
 
-## DST watch state payload
-
-The DST watch state characteristic carries a fourteen-byte value. [DEC]
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 1 | Home time watch number |
-| 1 | 1 | World time watch number |
-| 2 | 1 | Home time DST state: bit 0 DST on, bit 1 auto full, bit 2 auto repeat |
-| 3 | 1 | World time DST state, same bits as byte 2 |
-| 4 to 5 | 2 | City number 1, little-endian |
-| 6 to 7 | 2 | City number 2, little-endian |
-| 8 to 9 | 2 | City number 3, little-endian |
-| 10 to 11 | 2 | City number 4, little-endian |
-| 12 to 13 | 2 | City number 5, little-endian |
-
-City number special values: 0xFFFF no city, 0xFFFD unsupported, 0xFFFE, 0xFFFC and 0xFFFB cleared. [DEC]
-
-The DstWatchStateValuesCreator.getDstWatchStateValuesOn5427 function reads the home city from the bundled DST data, sets the home watch number to 41, maps the world city numbers through the platform city numbering, and writes city numbers at offsets 6, 10 and 12. Offset 4 is set to 0xFFFF. [DEC] The EQB-510 uses the standard creator instead, which writes watch number 0 at offset 0 and reads city numbers from offsets 4 and 6. [DEC]
-
-## Version information payload
-
-The version information characteristic carries the firmware and data versions. The layout is identical to the EQB-510 version information payload. Byte 0 holds the DST data version, byte 1 the DST identifier, byte 3 the rewritable watch software version, and byte 12 the BLE firmware version. [DEC] Only byte 0 is read by this handler. [DEC]
-
-## BLE settings payload
-
-The Setting for BLE characteristic uses the legacy layout because isUseAllFeatures() is false. [DEC]
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 to 2 | 3 | Alert bitfields for notification categories |
-| 3 | 1 | Vibration pattern and alarm sound |
-| 4 | 1 | Flags including the disable-MTU-request bit 0x08 |
-| 5 to 6 | 2 | Connection interval, little-endian, units of 1.25 ms |
-| 7 to 8 | 2 | Slave latency, little-endian |
-| 9 | 1 | Termination request, 0 terminate, 3 terminate and advertise |
-| 17 | 1 | Auto reconnect hour, bits 0 to 6, bit 7 set means disabled |
-| 18 | 1 | Auto reconnect minute, 0 to 59 |
-| 19 | 1 | Connecting period in minutes |
-
-On read-modify-write during connect, updateCwfsSBLE applies these changes for this model: [DEC]
-
-1. isUseReadConnectionInterval() is false, so the connection interval is rewritten. isUseShortConnectionInterval() is true, so setBLEShortConnectionInterval runs. This sets bytes 5 to 6 to 80 little-endian (100 ms divided by 1.25 ms), byte 7 to 4, and byte 8 to 0.
-2. isPartTimeLink() is true and isPartTimeLinkAndAlwaysConnect() is false, so the auto reconnect hour and minute are validated. Invalid values are replaced with the default. The default is 05:00 because isLegacyDefaultAutoReconnectTime() is true.
-3. isUseSpecificateSettingForBLEValue() is false, so the alert bitfields in bytes 0 to 3 are not overwritten.
-
-The write path also computes a non-conflicting auto reconnect schedule across all paired watches and writes the result back to bytes 17 and 18. [DEC] Unlike the EQB-500 and EQB-510, isMoveHandOnChangeDay() is false for this model, so the midnight shift does not apply. [DEC]
-
-## Current time payload
-
-The current time characteristic carries a ten-byte value. The layout is identical to the EQB-510 current time payload: year little-endian at offsets 0 to 1, month at 2, day at 3, hour at 4, minute at 5, second at 6, day of week at 7 with Monday 1 to Sunday 7, sub-second fraction at 8, and adjust reason at 9 with values 0 none, 1 manual, 4 timezone change, 8 daylight saving. [DEC]
+The connection kind byte in the BLE features characteristic is not read during the configuration session. The handler runs a fixed operation sequence and never calls the kind-setting method. [DEC]
 
 ## Capability matrix
 
@@ -227,6 +164,73 @@ Flag values: [DEC]
 | getGoogleAnalyticsDataType | usage-statistics version 1 |
 | getDstIdModelNumForAirDataServer | "0000" (no DST data server model) |
 
+## Payload layouts
+
+### Alarm setting payload
+
+The alarm setting characteristic carries the alarm records. The decompiled artifacts define a four-byte record per alarm. [DEC]
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | Flags: 0x40 alarm on daily, 0x20 one time, 0x10 snooze, 0x80 hourly chime on alarm 1 only |
+| 1 | 1 | Reserved |
+| 2 | 1 | Hour, 0 to 23 |
+| 3 | 1 | Minute, 0 to 59 |
+
+The over-two-alarm capability flag isUseOver2AlmSetting() is true for this model. On all-features families this splits the five alarms across two feature identifiers, 0x15 for alarm 1 and 0x16 for alarms 2 to 5. On this legacy family the split does not apply because the split read requires the all-features server, which is absent. [DEC] How many alarm records the single direct read returns is not recovered. [?]
+
+### DST watch state payload
+
+The DST watch state characteristic carries a fourteen-byte value. [DEC]
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | Home time watch number |
+| 1 | 1 | World time watch number |
+| 2 | 1 | Home time DST state: bit 0 DST on, bit 1 auto full, bit 2 auto repeat |
+| 3 | 1 | World time DST state, same bits as byte 2 |
+| 4 to 5 | 2 | City number 1, little-endian |
+| 6 to 7 | 2 | City number 2, little-endian |
+| 8 to 9 | 2 | City number 3, little-endian |
+| 10 to 11 | 2 | City number 4, little-endian |
+| 12 to 13 | 2 | City number 5, little-endian |
+
+City number special values: 0xFFFF no city, 0xFFFD unsupported, 0xFFFE, 0xFFFC and 0xFFFB cleared. [DEC]
+
+The DstWatchStateValuesCreator.getDstWatchStateValuesOn5427 function reads the home city from the bundled DST data, sets the home watch number to 41, maps the world city numbers through the platform city numbering, and writes city numbers at offsets 6, 10 and 12. Offset 4 is set to 0xFFFF. [DEC] The EQB-510 uses the standard creator instead, which writes watch number 0 at offset 0 and reads city numbers from offsets 4 and 6. [DEC]
+
+### Version information payload
+
+The version information characteristic carries the firmware and data versions. The layout is identical to the EQB-510 version information payload. Byte 0 holds the DST data version, byte 1 the DST identifier, byte 3 the rewritable watch software version, and byte 12 the BLE firmware version. [DEC] Only byte 0 is read by this handler. [DEC]
+
+### BLE settings payload
+
+The Setting for BLE characteristic uses the legacy layout because isUseAllFeatures() is false. [DEC]
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 to 2 | 3 | Alert bitfields for notification categories |
+| 3 | 1 | Vibration pattern and alarm sound |
+| 4 | 1 | Flags including the disable-MTU-request bit 0x08 |
+| 5 to 6 | 2 | Connection interval, little-endian, units of 1.25 ms |
+| 7 to 8 | 2 | Slave latency, little-endian |
+| 9 | 1 | Termination request, 0 terminate, 3 terminate and advertise |
+| 17 | 1 | Auto reconnect hour, bits 0 to 6, bit 7 set means disabled |
+| 18 | 1 | Auto reconnect minute, 0 to 59 |
+| 19 | 1 | Connecting period in minutes |
+
+On read-modify-write during connect, updateCwfsSBLE applies these changes for this model: [DEC]
+
+1. isUseReadConnectionInterval() is false, so the connection interval is rewritten. isUseShortConnectionInterval() is true, so setBLEShortConnectionInterval runs. This sets bytes 5 to 6 to 80 little-endian (100 ms divided by 1.25 ms), byte 7 to 4, and byte 8 to 0.
+2. isPartTimeLink() is true and isPartTimeLinkAndAlwaysConnect() is false, so the auto reconnect hour and minute are validated. Invalid values are replaced with the default. The default is 05:00 because isLegacyDefaultAutoReconnectTime() is true.
+3. isUseSpecificateSettingForBLEValue() is false, so the alert bitfields in bytes 0 to 3 are not overwritten.
+
+The write path also computes a non-conflicting auto reconnect schedule across all paired watches and writes the result back to bytes 17 and 18. [DEC] Unlike the EQB-500 and EQB-510, isMoveHandOnChangeDay() is false for this model, so the midnight shift does not apply. [DEC]
+
+### Current time payload
+
+The current time characteristic carries a ten-byte value. The layout is identical to the EQB-510 current time payload: year little-endian at offsets 0 to 1, month at 2, day at 3, hour at 4, minute at 5, second at 6, day of week at 7 with Monday 1 to Sunday 7, sub-second fraction at 8, and adjust reason at 9 with values 0 none, 1 manual, 4 timezone change, 8 daylight saving. [DEC]
+
 ## Bulk transfers
 
 No DRSP or CONVOY bulk transfer channel is opened during the normal configuration session. The DST data send in the version information chain writes through the CONVOY characteristic with data kind 2, but the message format and chunking for that transfer are not recovered from the decompiled artifacts. [DEC] [?]
@@ -237,7 +241,7 @@ The SMP pairing flag isSmpPairing() is false. The create-bond flag isNeedCreateB
 
 The bond flow in the write path checks the system bond state after writing Setting for BLE. When the device is not bonded and isNoPairing() is false, a pairing task runs that can call the system createBond API. [DEC] Whether this produces a bond on the ECB-500 is not verified on hardware. [?]
 
-## Differences within the family
+## Differences between models
 
 Family index 6 holds two models: EQB-510 at switch case 7 and ECB-500 at switch case 8. Both share the same capability flags because the flags compare the model index, and both models have index 6. [DEC] The handlers differ in these steps:
 
@@ -253,6 +257,8 @@ Family index 6 holds two models: EQB-510 at switch case 7 and ECB-500 at switch 
 The capability flags that differ between the two models at the same family index come from model-specific comparisons rather than the index comparison: isUseOver2AlmSetting(), isEnableTmrSetting(), isUseCityNameOnDstSettings() and isMoveHandOnChangeDay() test the model enum directly. [DEC]
 
 ## Verification status
+
+Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community hardware captures exist for this model. Every statement in this document carries [DEC] or [?] only.
 
 | Claim | Mark |
 |---|---|
