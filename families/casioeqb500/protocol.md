@@ -1,10 +1,8 @@
-# EQB-500 family protocol map
-
-Family index 5, connection handler CasioEqb500Handler, handler switch case 6. One model: EQB-500. An alternate connect path uses CasioEqb500FindMeHandler when the connect type is find me. The family uses direct GATT characteristic access and does not use the all-features tunnel.
-
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community hardware captures exist for this model. Every statement below carries [DEC] or [?] only.
+# CasioEqb500 family protocol map
 
 ## Scope
+
+Family index 5, connection handler CasioEqb500Handler, handler switch case 6. One model: EQB-500. An alternate connect path uses CasioEqb500FindMeHandler when the connect type is find me. The family uses direct GATT characteristic access and does not use the all-features tunnel.
 
 | Model enum | Advertised contain-name | Family index | Handler switch case | Handler |
 |---|---|---|---|---|
@@ -14,19 +12,7 @@ The advertised name carries the prefix "CASIO " before the contain-name, giving 
 
 The handler factory routes switch case 6 by connect type. Connect type NORMAL selects CasioEqb500Handler. Any other connect type selects CasioEqb500FindMeHandler. [DEC] The only other connect type in the decompiled enum is FINDME. [DEC]
 
-## Connect types
-
-The connection client defines two connect types: NORMAL and FINDME. [DEC] The connect type is stored in the watch record and passed to the handler factory on every connection. [DEC]
-
-The FINDME type is set when a configuration session finishes with the find-me success cause. That cause is produced when the watch connects to request a phone alert. [DEC] On the next connection the stored FINDME type routes the session to the find-me handler instead of the normal handler. [DEC]
-
-During a FINDME connection the signal strength polling reads the device name characteristic on the generic access service instead of the TX power level characteristic on the TX power service. [DEC]
-
-## Transport model
-
 This family does not use the all-features tunnel. The capability flag isUseAllFeatures() evaluates false because the model index 5 is below the threshold of 9. [DEC] Every feature access is a direct GATT read or write on the characteristic that carries the value.
-
-The connection kind byte in the BLE features characteristic is not read during a normal configuration session. The handler runs a fixed operation sequence and never calls the kind-setting method. [DEC] The BLE features read appears only in the random-address branch, which is unreachable in the reviewed build because the random-address check always returns false. [DEC]
 
 ## GATT services and characteristics
 
@@ -63,7 +49,11 @@ Characteristics accessed during the find-me session: [DEC]
 
 The CCC descriptor is 00002902-0000-1000-8000-00805f9b34fb. The enable value is 01 00 for notifications and 02 00 for indications. The Setting for BLE characteristic uses indications. [DEC]
 
-## Normal connect handshake
+## Feature and opcode table
+
+No feature class identifiers or opcodes are used by this family. Every feature access is a direct GATT read or write on the characteristic that carries the value. [DEC]
+
+## Connect sequence
 
 The handler is a message-driven state machine. All steps are [DEC].
 
@@ -102,7 +92,15 @@ A second handler task exists for the limited-random-address case. It is unreacha
 4. On local time information write completion, write the current time to 00002a2b.
 5. Request a high connection priority through the platform Bluetooth stack.
 
-## Find-me connect handshake
+### Connect types
+
+The connection client defines two connect types: NORMAL and FINDME. [DEC] The connect type is stored in the watch record and passed to the handler factory on every connection. [DEC]
+
+The FINDME type is set when a configuration session finishes with the find-me success cause. That cause is produced when the watch connects to request a phone alert. [DEC] On the next connection the stored FINDME type routes the session to the find-me handler instead of the normal handler. [DEC]
+
+During a FINDME connection the signal strength polling reads the device name characteristic on the generic access service instead of the TX power level characteristic on the TX power service. [DEC]
+
+### Find-me connect handshake
 
 The find-me handler declares one primary service, the Casio immediate alert service 26eb0005. [DEC] All steps are [DEC].
 
@@ -113,61 +111,9 @@ The find-me handler declares one primary service, the Casio immediate alert serv
 
 When the watch sends an alert level notification on the Casio immediate alert service, the configuration layer records the find-me event. Alert level value 2 is high alert and value 0 is no alert. [DEC]
 
-## BLE settings payload
+## Connection kinds
 
-The Setting for BLE characteristic uses the legacy layout because isUseAllFeatures() is false. [DEC]
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 to 2 | 3 | Alert bitfields for notification categories |
-| 3 | 1 | Vibration pattern and alarm sound |
-| 4 | 1 | Flags including the disable-MTU-request bit 0x08 |
-| 5 to 6 | 2 | Connection interval, little-endian, units of 1.25 ms |
-| 7 to 8 | 2 | Slave latency, little-endian |
-| 9 | 1 | Termination request, 0 terminate, 3 terminate and advertise |
-| 17 | 1 | Auto reconnect hour, bits 0 to 6, bit 7 set means disabled |
-| 18 | 1 | Auto reconnect minute, 0 to 59 |
-| 19 | 1 | Connecting period in minutes |
-
-On read-modify-write during connect, updateCwfsSBLE applies these changes for this model: [DEC]
-
-1. isUseReadConnectionInterval() is false, so the connection interval is rewritten. isUseShortConnectionInterval() is false and isEnableHighPerformanceMode() is false, so setBLEHighPerformanceMode(false) runs. This sets bytes 5 to 6 to 240 little-endian (300 ms divided by 1.25 ms), byte 7 to 4, and byte 8 to 0.
-2. isPartTimeLink() is true and isPartTimeLinkAndAlwaysConnect() is false, so the auto reconnect hour and minute are validated. Invalid values are replaced with the default. The default is 05:00 because isLegacyDefaultAutoReconnectTime() is true.
-3. isUseSpecificateSettingForBLEValue() is false, so the alert bitfields in bytes 0 to 3 are not overwritten.
-
-The write path also computes a non-conflicting auto reconnect schedule across all paired watches and writes the result back to bytes 17 and 18. [DEC] When isMoveHandOnChangeDay() is true, as it is for this model, an auto reconnect time between 00:00 and 00:04 is moved to 00:05. [DEC]
-
-## Basic settings payload
-
-The Setting for basic characteristic carries the watch preferences and the second city block. [DEC]
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 1 | Bitflags: 0x01 24-hour display, 0x02 operation sound, 0x04 auto light, 0x10 power saving, 0x20 beep, 0x40 vibration |
-| 1 | 1 | Light duration in seconds, 3 or 6 |
-| 3 | 1 | Date order |
-| 4 | 1 | Language |
-| 7 to 8 | 2 | Second city code, little-endian |
-| 9 | 1 | Second city DST offset, 0 standard time, 4 daylight time |
-| 10 | 1 | Second city time zone, signed, units of 15 minutes |
-
-The checkAndUpdateCwfsSBasic function looks up the second city code in the bundled city list and rewrites bytes 9 and 10 from the current DST rule. [DEC] Bytes 2, 5 and 6 are not assigned in the decompiled artifacts. [?]
-
-## Current time payload
-
-The current time characteristic carries a ten-byte value. [DEC]
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 to 1 | 2 | Year, little-endian |
-| 2 | 1 | Month, 1 to 12 |
-| 3 | 1 | Day of month, 1 to 31 |
-| 4 | 1 | Hour, 0 to 23 |
-| 5 | 1 | Minute, 0 to 59 |
-| 6 | 1 | Second, 0 to 59 |
-| 7 | 1 | Day of week, Monday 1 to Sunday 7 |
-| 8 | 1 | Sub-second fraction, milliseconds multiplied by 256 then divided by 1000 |
-| 9 | 1 | Adjust reason, 0 none, 1 manual, 4 timezone change, 8 daylight saving |
+The connection kind byte in the BLE features characteristic is not read during a normal configuration session. The handler runs a fixed operation sequence and never calls the kind-setting method. [DEC] The BLE features read appears only in the random-address branch, which is unreachable in the reviewed build because the random-address check always returns false. [DEC]
 
 ## Capability matrix
 
@@ -234,6 +180,64 @@ Flag values: [DEC]
 | getGoogleAnalyticsDataType | usage-statistics version 1 |
 | getDstIdModelNumForAirDataServer | "0000" (no DST data server model) |
 
+## Payload layouts
+
+### BLE settings payload
+
+The Setting for BLE characteristic uses the legacy layout because isUseAllFeatures() is false. [DEC]
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 to 2 | 3 | Alert bitfields for notification categories |
+| 3 | 1 | Vibration pattern and alarm sound |
+| 4 | 1 | Flags including the disable-MTU-request bit 0x08 |
+| 5 to 6 | 2 | Connection interval, little-endian, units of 1.25 ms |
+| 7 to 8 | 2 | Slave latency, little-endian |
+| 9 | 1 | Termination request, 0 terminate, 3 terminate and advertise |
+| 17 | 1 | Auto reconnect hour, bits 0 to 6, bit 7 set means disabled |
+| 18 | 1 | Auto reconnect minute, 0 to 59 |
+| 19 | 1 | Connecting period in minutes |
+
+On read-modify-write during connect, updateCwfsSBLE applies these changes for this model: [DEC]
+
+1. isUseReadConnectionInterval() is false, so the connection interval is rewritten. isUseShortConnectionInterval() is false and isEnableHighPerformanceMode() is false, so setBLEHighPerformanceMode(false) runs. This sets bytes 5 to 6 to 240 little-endian (300 ms divided by 1.25 ms), byte 7 to 4, and byte 8 to 0.
+2. isPartTimeLink() is true and isPartTimeLinkAndAlwaysConnect() is false, so the auto reconnect hour and minute are validated. Invalid values are replaced with the default. The default is 05:00 because isLegacyDefaultAutoReconnectTime() is true.
+3. isUseSpecificateSettingForBLEValue() is false, so the alert bitfields in bytes 0 to 3 are not overwritten.
+
+The write path also computes a non-conflicting auto reconnect schedule across all paired watches and writes the result back to bytes 17 and 18. [DEC] When isMoveHandOnChangeDay() is true, as it is for this model, an auto reconnect time between 00:00 and 00:04 is moved to 00:05. [DEC]
+
+### Basic settings payload
+
+The Setting for basic characteristic carries the watch preferences and the second city block. [DEC]
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | Bitflags: 0x01 24-hour display, 0x02 operation sound, 0x04 auto light, 0x10 power saving, 0x20 beep, 0x40 vibration |
+| 1 | 1 | Light duration in seconds, 3 or 6 |
+| 3 | 1 | Date order |
+| 4 | 1 | Language |
+| 7 to 8 | 2 | Second city code, little-endian |
+| 9 | 1 | Second city DST offset, 0 standard time, 4 daylight time |
+| 10 | 1 | Second city time zone, signed, units of 15 minutes |
+
+The checkAndUpdateCwfsSBasic function looks up the second city code in the bundled city list and rewrites bytes 9 and 10 from the current DST rule. [DEC] Bytes 2, 5 and 6 are not assigned in the decompiled artifacts. [?]
+
+### Current time payload
+
+The current time characteristic carries a ten-byte value. [DEC]
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 to 1 | 2 | Year, little-endian |
+| 2 | 1 | Month, 1 to 12 |
+| 3 | 1 | Day of month, 1 to 31 |
+| 4 | 1 | Hour, 0 to 23 |
+| 5 | 1 | Minute, 0 to 59 |
+| 6 | 1 | Second, 0 to 59 |
+| 7 | 1 | Day of week, Monday 1 to Sunday 7 |
+| 8 | 1 | Sub-second fraction, milliseconds multiplied by 256 then divided by 1000 |
+| 9 | 1 | Adjust reason, 0 none, 1 manual, 4 timezone change, 8 daylight saving |
+
 ## Bulk transfers
 
 No bulk transfer channels are used. The DRSP and CONVOY characteristics are not accessed by either handler. No bulk transfer categories apply. [DEC]
@@ -244,11 +248,13 @@ The SMP pairing flag isSmpPairing() is false. The create-bond flag isNeedCreateB
 
 The bond flow in the write path checks the system bond state after writing Setting for BLE. When the device is not bonded and isNoPairing() is false, a pairing task runs that can call the system createBond API. [DEC] Whether this produces a bond on the EQB-500 is not verified on hardware. [?]
 
-## Differences within the family
+## Differences between models
 
 The EQB-500 is the only model at family index 5. The alternate connect path through CasioEqb500FindMeHandler is shared with the EQB-510 and ECB-500 at family index 6. [DEC] The find-me handler is identical across all three models. The normal handler differs: the EQB-500 handler includes the random-address branch and the basic-setting read, while the EQB-510 and ECB-500 handlers add DST watch state and version information steps. [DEC]
 
 ## Verification status
+
+Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community hardware captures exist for this model. Every statement in this document carries [DEC] or [?] only.
 
 | Claim | Mark |
 |---|---|
