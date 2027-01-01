@@ -1,12 +1,8 @@
 # QW3459_5536 family protocol map
 
-Protocol family indices 15 and 16, connection handler QW3459_5536Handler. Fifteen watch models share one handler across two family indices.
-
-Verification marks: [DEC] from decompiled Casio software artifacts, [?] inferred or unverified. No community hardware captures exist for any model in this family, so no [HW] marks appear. Every payload layout needs verification on real hardware. [?]
-
-Offset convention: message arrays carry the feature opcode at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
-
 ## Scope
+
+Protocol family indices 15 and 16, connection handler QW3459_5536Handler. Fifteen watch models share one handler across two family indices.
 
 Two family indices group fifteen models under the handler QW3459_5536Handler. The model enum assigns family index 15 to nine models and family index 16 to six models, and the handler factory routes all fifteen to one implementation. [DEC]
 
@@ -30,7 +26,7 @@ Two family indices group fifteen models under the handler QW3459_5536Handler. Th
 
 The handler name combines two watch-soft model numbers, 3459 for family 15 and 5536 for GR-B100. [DEC] The advertised name carries the prefix "CASIO " before the contain-name. [DEC] The watch-soft model number selects the firmware package during updates and splits the family into six groups. [DEC]
 
-## Connection sequence
+## GATT services and characteristics
 
 All feature access tunnels through two characteristics on the primary service 26eb000d-b012-49a8-b1f8-394fb2032b0f. [DEC]
 
@@ -43,6 +39,49 @@ All feature access tunnels through two characteristics on the primary service 26
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel, unused in this family | [DEC] |
 
 A read writes the opcode to ALL_REQ with write type no-response, and the answer arrives as an ALL_FEAT notification with the same opcode at index 0. [DEC] A write sends opcode plus payload to ALL_FEAT with write type default, truncated to 20 bytes total. [DEC] A notification whose first byte is 0xFF signals an error, and the next byte holds the status code. [DEC] Read timeouts sit at 10 seconds, and requests run on one serialised queue. [DEC] This family does not use the multiple-packed variant of the tunnelling. [DEC]
+
+## Feature and opcode table
+
+Payload offsets exclude the opcode byte. Dir uses R for read, W for write and N for notify. No layout in this family has hardware verification. [DEC][?]
+
+### Time and settings
+
+| ID | Name | Dir | Payload layout | Marks |
+|---|---|---|---|---|
+| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (1 = manual, 4 and 8 exist as constants) | [DEC] |
+| 0x11 | BLE_SETTINGS | R/W | Alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, slave latency u16le at 7, termination at 9 (0 = terminate, 3 = terminate and advertise again), availability at 10, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
+| 0x13 | BASIC | R/W | 11 bytes: flags at 0 (0x01 = 24-hour display, 0x02 = operation sound, 0x04 = auto light, 0x10 = power saving, 0x20 = beep, 0x40 = vibration), light duration at 1 (3 or 6 seconds), second city code u16le at 7, second city DST offset at 9 (0 = standard, 4 = daylight), second city time zone at 10. Mandatory length 2 bytes | [DEC] |
+| 0x15 | ALM_1 | R/W | One 4-byte alarm record: flags at 0 (0x40 = on, 0x20 = one-time), byte 1 not parsed in the reviewed artifacts, hour at 2, minute at 3. Family 15 only | [DEC][?] |
+| 0x16 | ALM_2 | R/W | Four 4-byte alarm records for alarms 2 to 5, same layout as ALM_1. Family 15 only | [DEC] |
+| 0x18 | TMR | R/W | Countdown timer: hour at 0, minute at 1, second at 2, state at 6. Full length not recovered | [DEC][?] |
+| 0x30 | REMINDER_NAME | R/W | Family 15 only. Layout not recovered | [?] |
+| 0x31 | SETTING_FOR_REMINDER | R/W | Family 15 only. Read takes a unit option byte. Layout not recovered | [?] |
+
+### World time and DST
+
+| ID | Name | Dir | Payload layout | Marks |
+|---|---|---|---|---|
+| 0x1D | DST_WATCH_STATE | R/W | 14 bytes per block: watch number slot A at 0, slot B at 1, DST state A at 2, DST state B at 3, city numbers u16le at 4 and 6, further slots at 8, 10 and 12 (0xFFFF marks an empty slot). State bits: 0x01 = DST on, 0x02 = automatic, 0x04 = automatic replace variant. Family 16 reads one block (home plus one world city). Family 15 reads three blocks (home plus five world cities, watch numbers 0 to 5) | [DEC] |
+| 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 to 5 = world cities), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5. Family 16 reads two slots, family 15 reads six | [DEC] |
+| 0x1F | CITY_NAME | R/W | 19 bytes: unit at 0, UTF-8 name bytes at 1 to 18, zero-padded. Read takes a unit option byte | [DEC] |
+| 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | Family 15 only. Read and write take a watch-number unit byte. Payload layout not recovered | [?] |
+
+### Identity and status
+
+| ID | Name | Dir | Payload layout | Marks |
+|---|---|---|---|---|
+| 0x10 | BLE_FEATURES | R | Byte 7 holds the connection kind. Bytes 0 to 6 carry no parsed meaning in the reviewed artifacts | [DEC][?] |
+| 0x20 | VERSION_INFO | R | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
+| 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier and OS byte | [DEC] |
+| 0x23 | WATCH_NAME | R/W | 19 bytes, UTF-8, zero-padded. The read answer strips all zero bytes | [DEC] |
+| 0x26 | MODULE_ID | R | Module identifier as a hex string | [DEC] |
+| 0x28 | WATCH_COND | R | Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3 (value 1), MTU u16le at 4, log-data status at 6 (1 or 2 means data waiting), modified flags at 7 (bit 0) | [DEC] |
+
+### Features this family does not use
+
+The capability flags gate out the notification manager, call and SMS alerts, heart rate, the exercise profile 0x2D, the user-profile feature 0x45, stopwatch target time 0x29, program timer 0x2A, tide data, swim data, mode customisation and the multiple-packed tunnelling. [DEC] Family 16 also gates out alarms, reminders, location and radio information and the five-city world time. [DEC]
+
+## Connect sequence
 
 ### New connection
 
@@ -86,6 +125,24 @@ Both paths converge on one task, and the connection kind selects the entry point
 8. Write CURRENT_TIME: message 09 followed by the 10-byte time payload with reason byte 01. Kinds 3 and 4 use the no-wait variant, which finishes through a 1000 ms timer instead of the write response. [DEC]
 9. Kinds 3 and 4 finish with a disconnect request. Other kinds wait 1000 ms, update the connection history and finish the session. [DEC]
 
+## Connection kinds
+
+The connection kind arrives in BLE_FEATURES payload byte 7 on every connection. It selects the session shape before any other step. [DEC]
+
+| Kind | Name | Trigger | Family handling | Marks |
+|---|---|---|---|---|
+| 0 | Pairing | first connect | full sequence without bond flow | [DEC] |
+| 1 | Reconnect | phone-initiated reconnect | full sequence | [DEC] |
+| 2 | Find me | watch button | finish at once with find-me success, the phone-side alert runs outside the configuration handler | [DEC][?] |
+| 3 | Automatic time | watch schedule | settings skipped, time write, disconnect | [DEC] |
+| 4 | Get time | watch button | same handling as kind 3 | [DEC] |
+| 5 | Return setting | settings return | BLE_SETTINGS read and write, watch-setting write can run | [DEC] |
+| 9 | Pairing, no part-time link | first connect on non-part-time models | accepted like kind 0, should not occur here | [DEC][?] |
+| 10 | Reconnect, no part-time link | reconnect on non-part-time models | accepted like kind 1, should not occur here | [DEC][?] |
+| 128 | Reconnect after BLE update | BLE firmware update finished | AirData update directly | [DEC] |
+
+The automatic-time schedule runs 4 times per day from the base time stored in BLE_SETTINGS offsets 11 and 12. The default base is 00:30, which gives 00:30, 06:30, 12:30 and 18:30. [DEC] Hour bit 7 disables the schedule. [DEC] Kinds 11 to 14 and 17 exist as constants for non-part-time and log sessions, and no model in this family should produce them. [DEC][?]
+
 ### Branch behaviour by connection kind
 
 | Kind | Meaning | New connect | Second half entry | Session end | Marks |
@@ -101,51 +158,6 @@ Both paths converge on one task, and the connection kind selects the entry point
 | 128 | Reconnect after BLE update | rejected | AirData update directly | 1000 ms wait | [DEC] |
 
 Kinds 6, 7, 8, 11 and 17 select dedicated tasks for stopwatch, location-indicator, mission-log, find-me and fish-log sessions. No model in this family exposes those features, so these kinds should not occur. [DEC][?]
-
-## Feature table
-
-Payload offsets exclude the opcode byte. Dir uses R for read, W for write and N for notify. No layout in this family has hardware verification. [DEC][?]
-
-### Time and settings
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (1 = manual, 4 and 8 exist as constants) | [DEC] |
-| 0x11 | BLE_SETTINGS | R/W | Alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, slave latency u16le at 7, termination at 9 (0 = terminate, 3 = terminate and advertise again), availability at 10, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
-| 0x13 | BASIC | R/W | 11 bytes: flags at 0 (0x01 = 24-hour display, 0x02 = operation sound, 0x04 = auto light, 0x10 = power saving, 0x20 = beep, 0x40 = vibration), light duration at 1 (3 or 6 seconds), second city code u16le at 7, second city DST offset at 9 (0 = standard, 4 = daylight), second city time zone at 10. Mandatory length 2 bytes | [DEC] |
-| 0x15 | ALM_1 | R/W | One 4-byte alarm record: flags at 0 (0x40 = on, 0x20 = one-time), byte 1 not parsed in the reviewed artifacts, hour at 2, minute at 3. Family 15 only | [DEC][?] |
-| 0x16 | ALM_2 | R/W | Four 4-byte alarm records for alarms 2 to 5, same layout as ALM_1. Family 15 only | [DEC] |
-| 0x18 | TMR | R/W | Countdown timer: hour at 0, minute at 1, second at 2, state at 6. Full length not recovered | [DEC][?] |
-| 0x30 | REMINDER_NAME | R/W | Family 15 only. Layout not recovered | [?] |
-| 0x31 | SETTING_FOR_REMINDER | R/W | Family 15 only. Read takes a unit option byte. Layout not recovered | [?] |
-
-On connect, the client rewrites BLE_SETTINGS bytes 0 to 2 with the value 10, byte 3 with 6, and clears bits 0x04 and 0x08 in byte 4. A Qualcomm-specific variant writes 15 instead of 10. [DEC] Invalid auto-reconnect hour or minute values (0xFF or 0xFE) get replaced with the default 00:30, and the write shifts the base time to avoid collisions with other stored watches. [DEC] The alarm read and write span two feature IDs only when the over-2-alarm flag is set, which holds for family 15. [DEC]
-
-### World time and DST
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x1D | DST_WATCH_STATE | R/W | 14 bytes per block: watch number slot A at 0, slot B at 1, DST state A at 2, DST state B at 3, city numbers u16le at 4 and 6, further slots at 8, 10 and 12 (0xFFFF marks an empty slot). State bits: 0x01 = DST on, 0x02 = automatic, 0x04 = automatic replace variant. Family 16 reads one block (home plus one world city). Family 15 reads three blocks (home plus five world cities, watch numbers 0 to 5) | [DEC] |
-| 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 to 5 = world cities), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5. Family 16 reads two slots, family 15 reads six | [DEC] |
-| 0x1F | CITY_NAME | R/W | 19 bytes: unit at 0, UTF-8 name bytes at 1 to 18, zero-padded. Read takes a unit option byte | [DEC] |
-| 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | Family 15 only. Read and write take a watch-number unit byte. Payload layout not recovered | [?] |
-
-The DST write-back on connect modifies the state blocks rather than echoing them. It sets the watch numbers, replaces the home city with the phone-side city, preserves the world city numbers and fills unused slots with 0xFFFF. [DEC] The automatic-replace state bit 0x04 exists in the artifacts, but the family flag for automatic DST replace is disabled. [DEC]
-
-### Identity and status
-
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x10 | BLE_FEATURES | R | Byte 7 holds the connection kind. Bytes 0 to 6 carry no parsed meaning in the reviewed artifacts | [DEC][?] |
-| 0x20 | VERSION_INFO | R | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
-| 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier and OS byte | [DEC] |
-| 0x23 | WATCH_NAME | R/W | 19 bytes, UTF-8, zero-padded. The read answer strips all zero bytes | [DEC] |
-| 0x26 | MODULE_ID | R | Module identifier as a hex string | [DEC] |
-| 0x28 | WATCH_COND | R | Battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3 (value 1), MTU u16le at 4, log-data status at 6 (1 or 2 means data waiting), modified flags at 7 (bit 0) | [DEC] |
-
-### Features this family does not use
-
-The capability flags gate out the notification manager, call and SMS alerts, heart rate, the exercise profile 0x2D, the user-profile feature 0x45, stopwatch target time 0x29, program timer 0x2A, tide data, swim data, mode customisation and the multiple-packed tunnelling. [DEC] Family 16 also gates out alarms, reminders, location and radio information and the five-city world time. [DEC]
 
 ## Capability matrix
 
@@ -244,6 +256,14 @@ Two disabled flags deserve attention. isSmpPairing is false, so first connect ru
 | getTzLibDstIdConvertAddress | timezone library address variant QW5501 | [DEC] |
 | getServiceSize | -1 (no extended service size) | [DEC] |
 
+## Payload layouts
+
+Offset convention: message arrays carry the feature opcode at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
+
+On connect, the client rewrites BLE_SETTINGS bytes 0 to 2 with the value 10, byte 3 with 6, and clears bits 0x04 and 0x08 in byte 4. A Qualcomm-specific variant writes 15 instead of 10. [DEC] Invalid auto-reconnect hour or minute values (0xFF or 0xFE) get replaced with the default 00:30, and the write shifts the base time to avoid collisions with other stored watches. [DEC] The alarm read and write span two feature IDs only when the over-2-alarm flag is set, which holds for family 15. [DEC]
+
+The DST write-back on connect modifies the state blocks rather than echoing them. It sets the watch numbers, replaces the home city with the phone-side city, preserves the world city numbers and fills unused slots with 0xFFFF. [DEC] The automatic-replace state bit 0x04 exists in the artifacts, but the family flag for automatic DST replace is disabled. [DEC]
+
 ## Bulk transfers
 
 Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. [DEC]
@@ -270,39 +290,30 @@ The usage-statistics transfer runs phone-driven. The phone writes the start comm
 
 The receive path applies no XOR transform and no CRC check to category 0x05 in this family. The XOR-0xFF decode in the shared receiver applies only to transfer types that carry the use-data-size flag, and the analytics type does not set it. [DEC] Whether the watch applies a transform on its side is not recovered. [?]
 
-AirData writes to the watch use a different encoding. Each block of up to 256 bytes gets every byte XOR-0xFF inverted, then a CRC-16 appended little-endian, computed over the encoded bytes. [DEC] The CRC runs in a native library, so the polynomial is not visible in the decompiled Java. [DEC][?] Blocks then split into MTU-sized CONVOY writes with sector confirmation commands. [DEC]
+AirData writes to the watch use a different encoding. Each block of up to 256 bytes gets every byte XOR-0xFF inverted, then a CRC-16 appended little-endian, computed over the encoded bytes. [DEC] The CRC runs in a native library, so the polynomial is not visible in the decompiled artifacts. [DEC][?] Blocks then split into MTU-sized CONVOY writes with sector confirmation commands. [DEC]
 
-## Connection kinds
+## Bond behaviour
 
-The connection kind arrives in BLE_FEATURES payload byte 7 on every connection. It selects the session shape before any other step. [DEC]
+No bond flow runs for this family. The SMP pairing flag is false and the no-pairing flag is true for all fifteen models, so the APP_INFO write follows the connection-kind read directly on first connect [DEC]. The create-bond flag and the pairing-instead-of-link-loss flag also evaluate false for all fifteen models [DEC].
 
-| Kind | Name | Trigger | Family handling | Marks |
-|---|---|---|---|---|
-| 0 | Pairing | first connect | full sequence without bond flow | [DEC] |
-| 1 | Reconnect | phone-initiated reconnect | full sequence | [DEC] |
-| 2 | Find me | watch button | finish at once with find-me success, the phone-side alert runs outside the configuration handler | [DEC][?] |
-| 3 | Automatic time | watch schedule | settings skipped, time write, disconnect | [DEC] |
-| 4 | Get time | watch button | same handling as kind 3 | [DEC] |
-| 5 | Return setting | settings return | BLE_SETTINGS read and write, watch-setting write can run | [DEC] |
-| 9 | Pairing, no part-time link | first connect on non-part-time models | accepted like kind 0, should not occur here | [DEC][?] |
-| 10 | Reconnect, no part-time link | reconnect on non-part-time models | accepted like kind 1, should not occur here | [DEC][?] |
-| 128 | Reconnect after BLE update | BLE firmware update finished | AirData update directly | [DEC] |
-
-The automatic-time schedule runs 4 times per day from the base time stored in BLE_SETTINGS offsets 11 and 12. The default base is 00:30, which gives 00:30, 06:30, 12:30 and 18:30. [DEC] Hour bit 7 disables the schedule. [DEC] Kinds 11 to 14 and 17 exist as constants for non-part-time and log sessions, and no model in this family should produce them. [DEC][?]
-
-## Quirks and open questions
-
-### Quirks
+## Differences between models
 
 1. The handler name combines two watch-soft model numbers, 3459 and 5536, because one handler covers two family indices. [DEC]
 2. The watch-soft model number splits family 15 three ways: 3459 for GMW-B5000, 3461 for GW-B5600 and MRG-B5000, 3539 for the six remaining models. [DEC]
-3. First connect runs without any bond flow. The SMP pairing flag is false and the no-pairing flag is true, so the APP_INFO write follows the kind read directly. [DEC]
-4. Family 15 and family 16 differ in world-time depth. Family 15 syncs six city slots with location and radio values, family 16 syncs two slots without them. [DEC]
-5. Only MRG-B5000 requests a serial number, and the serial comes from a remote service rather than from the watch over BLE. [DEC][?]
-6. The usage-statistics transfer commits on new connections and aborts on reconnect timeouts, so a first pair can clear pending statistics on the watch. [DEC][?]
-7. MRG-B5000 and MRG-B5000_SHARP select an analytics layout variant with watch status data and can upload the payload to a remote server in supported regions. [DEC]
-8. The BLE_SETTINGS write shifts the auto-reconnect base time to avoid collisions with other stored watches, so the written hour and minute can differ from the read values. [DEC]
-9. New connections accept only kinds 0, 1, 9 and 10. A watch-initiated kind on an unregistered watch aborts with a kind mismatch. [DEC]
+3. Family 15 and family 16 differ in world-time depth. Family 15 syncs six city slots with location and radio values, family 16 syncs two slots without them. [DEC]
+4. Only MRG-B5000 requests a serial number, and the serial comes from a remote service rather than from the watch over BLE. [DEC][?]
+5. MRG-B5000 and MRG-B5000_SHARP select an analytics layout variant with watch status data and can upload the payload to a remote server in supported regions. [DEC]
+
+## Verification status
+
+Verification marks: [DEC] from decompiled Casio software artifacts, [?] inferred or unverified. No community hardware captures exist for any model in this family, so no [HW] marks appear. Every payload layout needs verification on real hardware. [?]
+
+### Quirks
+
+1. First connect runs without any bond flow. The SMP pairing flag is false and the no-pairing flag is true, so the APP_INFO write follows the kind read directly. [DEC]
+2. The usage-statistics transfer commits on new connections and aborts on reconnect timeouts, so a first pair can clear pending statistics on the watch. [DEC][?]
+3. The BLE_SETTINGS write shifts the auto-reconnect base time to avoid collisions with other stored watches, so the written hour and minute can differ from the read values. [DEC]
+4. New connections accept only kinds 0, 1, 9 and 10. A watch-initiated kind on an unregistered watch aborts with a kind mismatch. [DEC]
 
 ### Open questions
 
