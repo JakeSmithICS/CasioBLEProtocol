@@ -1,12 +1,10 @@
 # QW3590 family protocol map
 
+## Scope
+
 Family index 36 covers one model, DW_GH5600, with advertised contain-name "DW-GH5600". The dispatch mapping routes switch case 138 to the handler QW3590Handler [DEC]. The handler extends the shared all-features base handler, so the first half of the connect sequence is common with families 14 and 37 and only the second half is family-specific [DEC].
 
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
-
 Offset convention: feature message arrays carry the feature opcode at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
-
-## Scope
 
 | Model enum | Advertised contain-name | Family index | Handler switch case | Marks |
 |---|---|---|---|---|
@@ -31,73 +29,13 @@ The table lists the services and characteristics this family's connect flow touc
 
 The multiple-packed flag is true for this model, so the multiple channel activates when its CCC is written and the negotiated MTU is at least 185 bytes [DEC].
 
-## All-features tunnelling
+### All-features tunnelling
 
 The model flag for all-features tunnelling is set [DEC]. A read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0. A write sends opcode plus payload to ALL_FEAT with at most 20 bytes total. A notification whose first byte is 0xFF signals an error with the status in byte 1. Requests are serialised on one queue with a 10 second timeout each [DEC]. The multiple-packed variant packs several class reads into one request on MULTIPLE_ALL_REQ: byte 0 holds the request count, then each entry holds a class byte followed by its option bytes, with a 0x00 placeholder when no option exists [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW].
 
 One pairing-related quirk exists in the CCC step: on Android 12 and later, models with the Nordic BLE firmware flag skip the ALL_FEAT CCC write unless the watch is already bonded [DEC]. This model carries that flag, so the skip applies to it [DEC].
 
-## Connect sequence
-
-### First half, new connect
-
-1. Service check on 26eb000d-b012-49a8-b1f8-394fb2032b0f [DEC].
-2. Optional 2000 ms wait when the wait-on-first-write flag is set. When the connection layer reports a wait-for-connection state, the flow reads the tx power level instead and rechecks after 3000 ms [DEC].
-3. Write the ALL_FEAT CCC with value 01 00, subject to the bonded-skip quirk above [DEC].
-4. Write the MULTIPLE_ALL_FEAT CCC [DEC].
-5. Read WATCH_NAME, opcode 0x23 [DEC].
-6. Read BLE_FEATURES, opcode 0x10. The connection kind is payload byte 7 [DEC].
-7. New connections accept kinds 0, 1, 9 and 10. Any other kind fails with a kind mismatch [DEC].
-8. The SMP pairing flag is false for this model, so the flow sets the usage-statistics reset flag and writes APP_INFO directly: opcode 0x22 followed by 10 persistent random identifier bytes and one OS byte with value 0x02 [DEC]. A separate create-bond flag is true for this model and acts in the connection client layer rather than in this handler [DEC][?].
-9. The watch name is saved only when the model is not an always-connect model. This model is always-connect, so the save is skipped [DEC].
-10. Dispatch to the second half by kind [DEC].
-
-### First half, reconnect
-
-A registered watch takes a different first half [DEC].
-
-1. Write both CCCs as above [DEC].
-2. Read APP_INFO, opcode 0x22, and compare the identifier against the stored value. A mismatch deletes the watch record and aborts [DEC].
-3. Read BLE_FEATURES for the connection kind [DEC]. A multi-connection restriction can downgrade the session to a time-adjust-only run, which sets the disconnect-on-write flag [DEC].
-4. Run the AirData watch-setting check, which decides whether settings must return to the watch [DEC].
-5. When a settings return is pending, read BLE_FEATURES again, then write WATCH_NAME with the stored name. Otherwise write WATCH_NAME directly. Kind 128 skips the name write [DEC].
-6. Dispatch to the second half by kind [DEC].
-
-### Second half, ordered steps
-
-Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 3. Kind 128 enters at step 6 [DEC].
-
-1. Read BLE_SETTINGS, opcode 0x11, modify the payload, write it back. The modifications for this model are listed in the feature table below [DEC].
-2. Kinds 9 and 10 only: read ADVERTISE_PARAMETER_MANAGER, opcode 0x3B, write it back, then read CONNECTION_PARAMETER_MANAGER, opcode 0x3A, modify it and write it back [DEC].
-3. Read MODULE_ID, opcode 0x26. The payload is stored as the module identifier hex string. The serial-number request that follows is a no-op because the serial flag is false [DEC].
-4. Kinds 3 and 4 skip this step. All other kinds read WATCH_COND, opcode 0x28, and store the battery level from payload byte 0 [DEC].
-5. Run the AirData update sequence against bundled DST and firmware data [DEC].
-6. Kinds 13 and 14 only: read CURRENT_TIME_MANAGER, opcode 0x39, and run the always-connect time update through the time adjustment server. All other kinds read DST_WATCH_STATE, opcode 0x1D [DEC].
-7. Write the DST watch state values back with the bundled city and DST data applied [DEC].
-8. Write CURRENT_TIME, opcode 0x09, with the 10-byte time payload and reason byte 0x01. Kinds 3 and 4 use the no-wait-response variant, other kinds wait for the write response [DEC].
-9. When a settings return is pending, run the return steps for rewrite-step-count data and tide data. Both are no-ops for this model because their flags are false [DEC].
-10. When the disconnect-on-write flag is set, the session ends with a disconnect status. Otherwise kinds 9, 10, 12 and 128 read WATCH_COND a second time, and all other kinds finish [DEC].
-11. The second WATCH_COND read finishes the session. Kind 128 then runs the service-discovery-manager finish step, which sets the pending-notification state for this model [DEC].
-
-### Branch behaviour by connection kind
-
-| Kind | Meaning | New connect | Second half entry | Session end | Marks |
-|---|---|---|---|---|---|
-| 0 | Pairing | accepted | step 1 | finish after time write | [DEC] |
-| 1 | Reconnect | accepted | step 1 | finish after time write | [DEC] |
-| 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
-| 3 | Automatic time | rejected | step 3 | disconnect after time write | [DEC] |
-| 4 | Get time | rejected | step 3 | disconnect after time write | [DEC] |
-| 5 | Return setting | rejected | step 1 | finish after time write | [DEC] |
-| 9 | Pairing, no part-time link | accepted | step 1 with parameter managers | second WATCH_COND read | [DEC] |
-| 10 | Reconnect, no part-time link | accepted | step 1 with parameter managers | second WATCH_COND read | [DEC] |
-| 13 | GPS lifelog write | rejected | step 6 time update | finish | [DEC][?] |
-| 14 | GPS lifelog write | rejected | step 6 time update | finish | [DEC][?] |
-| 128 | Reconnect after BLE update | rejected | step 6 | second WATCH_COND read, then service-discovery finish | [DEC] |
-
-Kinds 6, 7, 8, 11 and 17 select dedicated tasks in the shared base handler [DEC]. Kinds 13 and 14 route to the always-connect time update in this handler, and the connection server layer writes GPS lifelog data for them because the lifelog write flag is true [DEC][?].
-
-## Feature table
+## Feature and opcode table
 
 Dir uses R for read, W for write and N for notify. Payload offsets exclude the opcode byte.
 
@@ -147,6 +85,68 @@ The DST layouts above match the shared all-features layout documented with hardw
 ### Features this family does not use
 
 The capability flags gate out the heart-rate monitor, tide data, swim data access, exercise profile, stopwatch target time, mode customisation, the schedule-timer server and the leap-second write [DEC]. The tide return step in the connect flow is present in the handler but is a no-op because the tide flag is false [DEC].
+
+## Connect sequence
+
+### First half, new connect
+
+1. Service check on 26eb000d-b012-49a8-b1f8-394fb2032b0f [DEC].
+2. Optional 2000 ms wait when the wait-on-first-write flag is set. When the connection layer reports a wait-for-connection state, the flow reads the tx power level instead and rechecks after 3000 ms [DEC].
+3. Write the ALL_FEAT CCC with value 01 00, subject to the bonded-skip quirk above [DEC].
+4. Write the MULTIPLE_ALL_FEAT CCC [DEC].
+5. Read WATCH_NAME, opcode 0x23 [DEC].
+6. Read BLE_FEATURES, opcode 0x10. The connection kind is payload byte 7 [DEC].
+7. New connections accept kinds 0, 1, 9 and 10. Any other kind fails with a kind mismatch [DEC].
+8. The SMP pairing flag is false for this model, so the flow sets the usage-statistics reset flag and writes APP_INFO directly: opcode 0x22 followed by 10 persistent random identifier bytes and one OS byte with value 0x02 [DEC]. A separate create-bond flag is true for this model and acts in the connection client layer rather than in this handler [DEC][?].
+9. The watch name is saved only when the model is not an always-connect model. This model is always-connect, so the save is skipped [DEC].
+10. Dispatch to the second half by kind [DEC].
+
+### First half, reconnect
+
+A registered watch takes a different first half [DEC].
+
+1. Write both CCCs as above [DEC].
+2. Read APP_INFO, opcode 0x22, and compare the identifier against the stored value. A mismatch deletes the watch record and aborts [DEC].
+3. Read BLE_FEATURES for the connection kind [DEC]. A multi-connection restriction can downgrade the session to a time-adjust-only run, which sets the disconnect-on-write flag [DEC].
+4. Run the AirData watch-setting check, which decides whether settings must return to the watch [DEC].
+5. When a settings return is pending, read BLE_FEATURES again, then write WATCH_NAME with the stored name. Otherwise write WATCH_NAME directly. Kind 128 skips the name write [DEC].
+6. Dispatch to the second half by kind [DEC].
+
+### Second half, ordered steps
+
+Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 3. Kind 128 enters at step 6 [DEC].
+
+1. Read BLE_SETTINGS, opcode 0x11, modify the payload, write it back. The modifications for this model are listed in the feature table below [DEC].
+2. Kinds 9 and 10 only: read ADVERTISE_PARAMETER_MANAGER, opcode 0x3B, write it back, then read CONNECTION_PARAMETER_MANAGER, opcode 0x3A, modify it and write it back [DEC].
+3. Read MODULE_ID, opcode 0x26. The payload is stored as the module identifier hex string. The serial-number request that follows is a no-op because the serial flag is false [DEC].
+4. Kinds 3 and 4 skip this step. All other kinds read WATCH_COND, opcode 0x28, and store the battery level from payload byte 0 [DEC].
+5. Run the AirData update sequence against bundled DST and firmware data [DEC].
+6. Kinds 13 and 14 only: read CURRENT_TIME_MANAGER, opcode 0x39, and run the always-connect time update through the time adjustment server. All other kinds read DST_WATCH_STATE, opcode 0x1D [DEC].
+7. Write the DST watch state values back with the bundled city and DST data applied [DEC].
+8. Write CURRENT_TIME, opcode 0x09, with the 10-byte time payload and reason byte 0x01. Kinds 3 and 4 use the no-wait-response variant, other kinds wait for the write response [DEC].
+9. When a settings return is pending, run the return steps for rewrite-step-count data and tide data. Both are no-ops for this model because their flags are false [DEC].
+10. When the disconnect-on-write flag is set, the session ends with a disconnect status. Otherwise kinds 9, 10, 12 and 128 read WATCH_COND a second time, and all other kinds finish [DEC].
+11. The second WATCH_COND read finishes the session. Kind 128 then runs the service-discovery-manager finish step, which sets the pending-notification state for this model [DEC].
+
+## Connection kinds
+
+### Branch behaviour by connection kind
+
+| Kind | Meaning | New connect | Second half entry | Session end | Marks |
+|---|---|---|---|---|---|
+| 0 | Pairing | accepted | step 1 | finish after time write | [DEC] |
+| 1 | Reconnect | accepted | step 1 | finish after time write | [DEC] |
+| 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
+| 3 | Automatic time | rejected | step 3 | disconnect after time write | [DEC] |
+| 4 | Get time | rejected | step 3 | disconnect after time write | [DEC] |
+| 5 | Return setting | rejected | step 1 | finish after time write | [DEC] |
+| 9 | Pairing, no part-time link | accepted | step 1 with parameter managers | second WATCH_COND read | [DEC] |
+| 10 | Reconnect, no part-time link | accepted | step 1 with parameter managers | second WATCH_COND read | [DEC] |
+| 13 | GPS lifelog write | rejected | step 6 time update | finish | [DEC][?] |
+| 14 | GPS lifelog write | rejected | step 6 time update | finish | [DEC][?] |
+| 128 | Reconnect after BLE update | rejected | step 6 | second WATCH_COND read, then service-discovery finish | [DEC] |
+
+Kinds 6, 7, 8, 11 and 17 select dedicated tasks in the shared base handler [DEC]. Kinds 13 and 14 route to the always-connect time update in this handler, and the connection server layer writes GPS lifelog data for them because the lifelog write flag is true [DEC][?].
 
 ## Capability matrix
 
@@ -327,11 +327,15 @@ The lifelog flags route this model to the QW3515-generation log and lifelog rece
 
 The generic watch-software model number falls through to the invalid fallback because the update flow uses the SOTB and STM table entries instead [DEC].
 
+## Payload layouts
+
+The DRSP request packet from the phone is 5 bytes: command at 0 (0 = start, 3 = abort, 4 = end and commit), category at 1, length u24le at 2 to 4 [DEC]. The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4 and unit u16le at 5 to 6 [DEC].
+
 ## Bulk transfers
 
 Bulk data moves through the DRSP control characteristic 26eb0023-b012-49a8-b1f8-394fb2032b0f and the CONVOY data characteristic 26eb0024-b012-49a8-b1f8-394fb2032b0f [DEC].
 
-The DRSP request packet from the phone is 5 bytes: command at 0 (0 = start, 3 = abort, 4 = end and commit), category at 1, length u24le at 2 to 4 [DEC]. The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4 and unit u16le at 5 to 6 [DEC]. CONVOY notifications carry raw payload blocks which the receiver concatenates until the announced length arrives [DEC]. A two-byte CONVOY notification with bytes 03 00 cancels the transfer [DEC]. The DRSP write timeout sits at 20 seconds [DEC]. Transfer types with the data-size-on-receive flag arrive XOR-inverted with a u16le length prefix in the first two bytes [DEC]. The same mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes [HW].
+CONVOY notifications carry raw payload blocks which the receiver concatenates until the announced length arrives [DEC]. A two-byte CONVOY notification with bytes 03 00 cancels the transfer [DEC]. The DRSP write timeout sits at 20 seconds [DEC]. Transfer types with the data-size-on-receive flag arrive XOR-inverted with a u16le length prefix in the first two bytes [DEC]. The same mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes [HW].
 
 ### Transfers this family runs
 
@@ -342,7 +346,7 @@ The DRSP request packet from the phone is 5 bytes: command at 0 (0 = start, 3 = 
 
 The usage-statistics type (version 3 layout, category 0x05, 272 bytes) exists in the transfer type table for this model, but the handler starts no such transfer in the connect flow [DEC][?].
 
-The lifelog receive runs in the connection server layer when the watch-condition log-data status says data is waiting [DEC]. The QW3515 lifelog sector format uses a 7-byte DRSP packet with command, category 0x2E, sector identifier and total length u32le [DEC]. The sector payload layout is not recovered from the artifacts [?]. The dakk protocol notes document a related log format for the GBD-200, a different model in the same generation, but do not cover this model [HW][?]. No CRC polynomial is present in the decompiled Java code for these transfers [?].
+The lifelog receive runs in the connection server layer when the watch-condition log-data status says data is waiting [DEC]. The QW3515 lifelog sector format uses a 7-byte DRSP packet with command, category 0x2E, sector identifier and total length u32le [DEC]. The sector payload layout is not recovered from the artifacts [?]. The dakk protocol notes document a related log format for the GBD-200, a different model in the same generation, but do not cover this model [HW][?]. No CRC polynomial is present in the decompiled Casio software artifacts for these transfers [?].
 
 ## Bond behaviour
 
@@ -354,13 +358,15 @@ The family has one model, so there are no intra-family differences. Dispatch cas
 
 ## Verification status
 
+Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
+
 [DEC] items: the model-to-family mapping, the dispatch case, the two-half connect sequence with all branch points, the BLE_SETTINGS rewrite bytes, the connection-parameter-manager rewrite bytes, the CURRENT_TIME payload, the APP_INFO payload, the WATCH_COND offsets, the VERSION_INFO offsets, every capability flag value, the update-server table entries, the CCC skip quirk.
 
 [HW] items: none for this model. The all-features tunnel and the DRSP/CONVOY mechanism were captured on other families' hardware only (trrrst-watch on F-B100W, dakk protocol notes on GBD-200) [HW]. The DST_WATCH_STATE and DST_SETTING layouts were captured on F-B100W hardware and are cited from the qw3552 family map [HW].
 
 [?] items: every payload layout marked not decoded above, the MODULE_ID value, the battery raw scale, the lifelog sector payload layout, the GPS lifelog write content, whether the usage-statistics transfer runs on this model, the exact behaviour of the create-bond flag in the connection client layer, and whether a real watch demands bonding.
 
-## Open questions
+### Open questions
 
 1. The lifelog sector payload layout for category 0x2E is not recovered [?].
 2. The BASIC (0x13), alarm (0x15, 0x16), program timer (0x2A), timer name (0x44), sensor (0x2F), user profile (0x45), notification manager (0x3D) and marking navi point (0x46) layouts are not decoded for this model [?].
