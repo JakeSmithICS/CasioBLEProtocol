@@ -1,4 +1,4 @@
-# QW5672 family protocol (family index 29)
+# QW5672 family protocol map
 
 ## Scope
 
@@ -14,9 +14,32 @@ Handler `QW5672Handler` serves family index 29, switch cases 112 to 118 in the h
 | GMC_B2500 | GMC-B2500 | 117 |
 | EQB_1300 | EQB-1300 | 118 |
 
-The family splits into two capability sub-groups. Group A (MTG-B3000, OCW-5700, MTG-B3100, OCW-5800) supports GPS/radio time information. Group B (GST-B1000, GMC-B2500, EQB-1300) excludes it and uses a different DST watch state model [DEC]. No community hardware captures exist for any family 29 model. All marks are [DEC] unless noted [?].
+## GATT services and characteristics
 
-## Connection sequence
+No service or characteristic UUIDs are recorded for this family [?]. The handshake and the bulk transfers name the ALL_FEAT, MULTIPLE_ALL_FEAT, DRSP and CONVOY channels, with CCC descriptor writes of 01 00 [DEC].
+
+## Feature and opcode table
+
+| ID | Name | Dir | Notes |
+|---|---|---|---|
+| `0x09` | CURRENT_TIME | W | |
+| `0x10` | BLE_FEATURES | R | |
+| `0x11` | SETTING_FOR_BLE | R/W | |
+| `0x13` | SETTING_FOR_BASIC | R/W | Read and written back during ROM update only (`isUseReadAndWriteSettingForBasicOnUpdateROM()` true) [DEC]. Byte layout not recovered [?] |
+| `0x15` | SETTING_FOR_ALM_1 | R/W | Alarm 1 setting. Enabled (`isEnableAlmSetting()` true) [DEC]. Byte layout not recovered for this family [?] |
+| `0x18` | SETTING_FOR_TMR | R/W | Timer setting. Enabled (`isEnableTmrSetting()` true) [DEC]. Byte layout not recovered for this family [?] |
+| `0x1D` | DST_WATCH_STATE | R/W | |
+| `0x1E` | DST_SETTING | R/W | |
+| `0x20` | VERSION_INFORMATION | R | |
+| `0x22` | APP_INFORMATION | R/W | |
+| `0x23` | WATCH_NAME | R/W | |
+| `0x24` | LOCATION_AND_RADIO_INFORMATION | R/W | Group A only (`isUseLocationAndRadioInformation()` true). Read before DST watch state write. Byte layout not recovered [?] |
+| `0x26` | MODULE_ID | R | |
+| `0x28` | WATCH_CONDITION | R | |
+
+Alarm 2 to 5 (feature `0x16`) is not used. `isUseOver2AlmSetting()` is false for all family 29 models [DEC].
+
+## Connect sequence
 
 The handshake runs in two halves. The base class handles the first half. The QW5672 second-half task handles the rest [DEC].
 
@@ -59,28 +82,23 @@ The session finishes immediately with SUCCESS_FINDME after the first half. No se
 
 The AirData write runs directly after the first half. The DST and time steps are skipped [DEC].
 
-## Feature table
+## Connection kinds
 
-Payload offsets below exclude the feature ID byte at message index 0 [DEC].
+The connection kind arrives in BLE_FEATURES (feature `0x10`) payload byte 7 [DEC].
 
-| ID | Name | Dir | Layout |
-|---|---|---|---|
-| `0x09` | CURRENT_TIME | W | 10 B: year LE16 at 0-1, month at 2, day at 3, hour at 4, minute at 5, second at 6, day of week at 7 (Mon=1 to Sun=7), fraction at 8 (ms x 256 / 1000), reason at 9 (1=manual) [DEC] |
-| `0x10` | BLE_FEATURES | R | Byte 7 = connection kind. Bytes 0-6 opaque [DEC] |
-| `0x11` | SETTING_FOR_BLE | R/W | Offset 11 = auto-reconnect hour (bit 7 set means disabled, bits 0-6 = hour 0-23). Offset 12 = auto-reconnect minute (0-59). Offset 13 = connecting period [DEC] |
-| `0x13` | SETTING_FOR_BASIC | R/W | Read and written back during ROM update only (`isUseReadAndWriteSettingForBasicOnUpdateROM()` true) [DEC]. Byte layout not recovered [?] |
-| `0x15` | SETTING_FOR_ALM_1 | R/W | Alarm 1 setting. Enabled (`isEnableAlmSetting()` true) [DEC]. Byte layout not recovered for this family [?] |
-| `0x18` | SETTING_FOR_TMR | R/W | Timer setting. Enabled (`isEnableTmrSetting()` true) [DEC]. Byte layout not recovered for this family [?] |
-| `0x1D` | DST_WATCH_STATE | R/W | 14 B: watch number HT at 0, watch number WT at 1, DST state HT at 2 (bit 0 = DST on, bit 1 = auto full, bit 2 = auto rep), DST state WT at 3, city numbers LE16 at 4, 6, 8, 10, 12 [DEC] |
-| `0x1E` | DST_SETTING | R/W | 6 B: watch number at 0, city number LE16 at 1-2, timezone at 3 (UTC offset / 15), DST diff at 4 (/ 15), DST rule ID at 5 [DEC] |
-| `0x20` | VERSION_INFORMATION | R | Offset 0 = DST version, 1 = DST ID, 2 = protect watch soft, 3 = rewritable watch soft, 4 = map, 5 = TZ/DST table, 7-8 = Sony firm LE16, 9 = Casio firm, 12 = BLE firm version, 13-14 = BLE additional info, 16 = rewritable sub watch soft, 18 = swim firm [DEC] |
-| `0x22` | APP_INFORMATION | R/W | 11 B: 10-byte application ID plus OS byte at 10 (`0x02` = Android). Read must match the persisted ID [DEC] |
-| `0x23` | WATCH_NAME | R/W | UTF-8, zero-padded. Read strips all zero bytes [DEC] |
-| `0x24` | LOCATION_AND_RADIO_INFORMATION | R/W | Group A only (`isUseLocationAndRadioInformation()` true). Read before DST watch state write. Byte layout not recovered [?] |
-| `0x26` | MODULE_ID | R | Payload is the module ID as a hex string [DEC] |
-| `0x28` | WATCH_CONDITION | R | Offset 0 = battery level (raw), 1 = temperature (signed), 2 = flash status bits, 3 = ephemeris request flag, 4-5 = MTU LE16, 6 = log data status, 7 = modified flags (bit 0 = BT, bit 1 = HT city DST, bit 2 = watch status), 8 = lifelog status (bit 0) [DEC] |
+| Kind | Name | Behaviour in this family |
+|---|---|---|
+| 0 | Pairing | Full handshake. GA transfer runs with END timeout on new connect, aborts with force on reconnect [DEC] |
+| 1 | Reconnect (phone-initiated) | Full handshake. GA transfer runs with END timeout on new connect, aborts with force on reconnect [DEC] |
+| 2 | Find me (watch button) | Finish after first half as SUCCESS_FINDME [DEC] |
+| 3 | Automatic time adjustment | Skip SETTING_FOR_BLE, GA transfer abort no force, write time no-wait, disconnect [DEC] |
+| 4 | Get time (watch button) | Skip SETTING_FOR_BLE, no GA transfer, write time no-wait, disconnect [DEC] |
+| 5 | Return setting | Full handshake [DEC] |
+| 9 | Reconnect variant | Full handshake [DEC] |
+| 10 | Reconnect variant | Full handshake [DEC] |
+| 128 | Reconnect after BLE update | AirData write only [DEC] |
 
-Alarm 2 to 5 (feature `0x16`) is not used. `isUseOver2AlmSetting()` is false for all family 29 models [DEC].
+Kinds 6 (STW reconnect), 7 (location indicator), 8 (mission log), 11 (find me not part-time) and 17 (fish log) have dedicated second-half tasks in the base class. No family 29 model is known to emit these kinds [?].
 
 ## Capability matrix
 
@@ -149,6 +167,50 @@ Flags evaluated from the DeviceType enum for family index 29 [DEC]. Group A = MT
 | BLE firmware folder | da14531-03 [DEC] | da14531-03 [DEC] |
 | DST data model number | 5501 [DEC] | 5501 [DEC] |
 
+## Payload layouts
+
+Payload offsets below exclude the feature ID byte at message index 0 [DEC].
+
+### Current time (feature 0x09, write)
+
+10 B: year LE16 at 0-1, month at 2, day at 3, hour at 4, minute at 5, second at 6, day of week at 7 (Mon=1 to Sun=7), fraction at 8 (ms x 256 / 1000), reason at 9 (1=manual) [DEC]
+
+### BLE features (feature 0x10, read)
+
+Byte 7 = connection kind. Bytes 0-6 opaque [DEC]
+
+### BLE settings (feature 0x11, read and write)
+
+Offset 11 = auto-reconnect hour (bit 7 set means disabled, bits 0-6 = hour 0-23). Offset 12 = auto-reconnect minute (0-59). Offset 13 = connecting period [DEC]
+
+### DST watch state (feature 0x1D, read and write)
+
+14 B: watch number HT at 0, watch number WT at 1, DST state HT at 2 (bit 0 = DST on, bit 1 = auto full, bit 2 = auto rep), DST state WT at 3, city numbers LE16 at 4, 6, 8, 10, 12 [DEC]
+
+### DST setting (feature 0x1E, read and write)
+
+6 B: watch number at 0, city number LE16 at 1-2, timezone at 3 (UTC offset / 15), DST diff at 4 (/ 15), DST rule ID at 5 [DEC]
+
+### Version information (feature 0x20, read)
+
+Offset 0 = DST version, 1 = DST ID, 2 = protect watch soft, 3 = rewritable watch soft, 4 = map, 5 = TZ/DST table, 7-8 = Sony firm LE16, 9 = Casio firm, 12 = BLE firm version, 13-14 = BLE additional info, 16 = rewritable sub watch soft, 18 = swim firm [DEC]
+
+### App information (feature 0x22, read and write)
+
+11 B: 10-byte application ID plus OS byte at 10 (`0x02` = Android). Read must match the persisted ID [DEC]
+
+### Watch name (feature 0x23, read and write)
+
+UTF-8, zero-padded. Read strips all zero bytes [DEC]
+
+### Module ID (feature 0x26, read)
+
+Payload is the module ID as a hex string [DEC]
+
+### Watch condition (feature 0x28, read)
+
+Offset 0 = battery level (raw), 1 = temperature (signed), 2 = flash status bits, 3 = ephemeris request flag, 4-5 = MTU LE16, 6 = log data status, 7 = modified flags (bit 0 = BT, bit 1 = HT city DST, bit 2 = watch status), 8 = lifelog status (bit 0) [DEC]
+
 ## Bulk transfers
 
 ### Google Analytics transfer
@@ -157,7 +219,7 @@ Runs during the second half on every full connection [DEC]. Uses DRSP category `
 
 ### CONVOY block encoding
 
-Bulk payload data arrives as CONVOY notifications (characteristic `0x24`) [DEC]. Each block carries up to 256 payload bytes plus 2 CRC bytes [DEC]. Every payload byte is XOR-ed with `0xFF` before the CRC check [DEC]. The CRC-16 is computed over the decoded bytes by a native library (`libcrc_api.so`). The polynomial is not present in the Java artifacts [?]. The CRC appends low byte first, then high byte [DEC].
+Bulk payload data arrives as CONVOY notifications (characteristic `0x24`) [DEC]. Each block carries up to 256 payload bytes plus 2 CRC bytes [DEC]. Every payload byte is XOR-ed with `0xFF` before the CRC check [DEC]. The CRC-16 is computed over the decoded bytes by a native library (`libcrc_api.so`). The polynomial is not present in the decompiled artifacts [?]. The CRC appends low byte first, then high byte [DEC].
 
 ### DRSP commands
 
@@ -179,32 +241,30 @@ DRSP packet layout: command byte at offset 0, category byte at offset 1, length 
 
 The AirData update checks DST data (category `0x02`), watch soft, and BLE firmware versions against server data [DEC]. Family 29 uses watch soft model number 5672 (group A) or 5748 (group B), BLE firmware folder da14531-03, and DST data model number 5501 [DEC]. The sequence reads VERSION_INFORMATION (feature `0x20`) to compare versions [DEC].
 
-## Connection kinds
+## Bond behaviour
 
-The connection kind arrives in BLE_FEATURES (feature `0x10`) payload byte 7 [DEC].
+No family 29 model uses SMP pairing. The watch bonds through the standard pairing flow instead [DEC].
 
-| Kind | Name | Behaviour in this family |
-|---|---|---|
-| 0 | Pairing | Full handshake. GA transfer runs with END timeout on new connect, aborts with force on reconnect [DEC] |
-| 1 | Reconnect (phone-initiated) | Full handshake. GA transfer runs with END timeout on new connect, aborts with force on reconnect [DEC] |
-| 2 | Find me (watch button) | Finish after first half as SUCCESS_FINDME [DEC] |
-| 3 | Automatic time adjustment | Skip SETTING_FOR_BLE, GA transfer abort no force, write time no-wait, disconnect [DEC] |
-| 4 | Get time (watch button) | Skip SETTING_FOR_BLE, no GA transfer, write time no-wait, disconnect [DEC] |
-| 5 | Return setting | Full handshake [DEC] |
-| 9 | Reconnect variant | Full handshake [DEC] |
-| 10 | Reconnect variant | Full handshake [DEC] |
-| 128 | Reconnect after BLE update | AirData write only [DEC] |
+## Differences between models
 
-Kinds 6 (STW reconnect), 7 (location indicator), 8 (mission log), 11 (find me not part-time) and 17 (fish log) have dedicated second-half tasks in the base class. No family 29 model is known to emit these kinds [?].
+The family splits into two capability sub-groups. Group A (MTG-B3000, OCW-5700, MTG-B3100, OCW-5800) supports GPS/radio time information. Group B (GST-B1000, GMC-B2500, EQB-1300) excludes it and uses a different DST watch state model [DEC].
 
-## Quirks and open questions
+Group A models read GPS/radio information before writing DST watch state. Group B models skip this step entirely [DEC].
 
-- Group A models read GPS/radio information before writing DST watch state. Group B models skip this step entirely [DEC].
-- MTG-B3000 alone sets `isUseDstWatchStateAutoDstRep()` true via switch case 20. The other six models return false [DEC].
-- No family 29 model uses SMP pairing. The watch bonds through the standard pairing flow instead [DEC].
+MTG-B3000 alone sets `isUseDstWatchStateAutoDstRep()` true via switch case 20. The other six models return false [DEC].
+
+## Verification status
+
+No community hardware captures exist for any family 29 model. All marks are [DEC] unless noted [?].
+
+### Quirks
+
 - Google Analytics data is collected on every full connection and sent to AWS when the region setting allows. This transfer runs before the time write [DEC].
-- The CRC-16 polynomial lives in the native library `libcrc_api.so`. It cannot be recovered from the Java artifacts [?].
-- The Google Analytics payload layout for VER_11 and VER_17 is not recovered from the Java artifacts. Parsing lives in code not present in the decompiled set [?].
+
+### Open questions
+
+- The CRC-16 polynomial lives in the native library `libcrc_api.so`. It cannot be recovered from the decompiled artifacts [?].
+- The Google Analytics payload layout for VER_11 and VER_17 is not recovered from the decompiled artifacts. Parsing lives in code not present in the decompiled set [?].
 - SETTING_FOR_BASIC (feature `0x13`) and SETTING_FOR_ALM_1 (feature `0x15`) byte layouts are not recovered for this family [?].
 - Hardware captures for family 29 models are needed to verify payload layouts and the connection kind values each model emits. [?]
 - The CRC-16 polynomial is needed from disassembly of the native CRC library or from captured test vectors. [?]
