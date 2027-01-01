@@ -35,9 +35,7 @@ The handler requires one primary service, the Casio Watch Features service 26eb0
 | TX_POWER_LEVEL | 00002a07-0000-1000-8000-00805f9b34fb | read | Read when the client waits for connection | [DEC] |
 | CCC descriptor | 00002902-0000-1000-8000-00805f9b34fb | phone to watch, write | Notification enable, value 01 00 | [DEC] |
 
-The artifacts define further characteristics on the Watch Features service, for example BLE_FEATURES 26eb000e, BLE_SETTINGS 26eb000f, DST_WATCH_STATE 26eb0025, DST_SETTING 26eb0026, CITY_NAME 26eb0027, VERSION_INFORMATION 26eb0028, APP_INFORMATION 26eb002a and WATCH_NAME 26eb002b, all under the base 26ebXXXX-b012-49a8-b1f8-394fb2032b0f. On this family the client does not address them directly. Every access goes through the tunnel classes listed in the feature table. [DEC]
-
-## Feature tunnelling transport
+The artifacts define further characteristics on the Watch Features service, for example BLE_FEATURES 26eb000e, BLE_SETTINGS 26eb000f, DST_WATCH_STATE 26eb0025, DST_SETTING 26eb0026, CITY_NAME 26eb0027, VERSION_INFORMATION 26eb0028, APP_INFORMATION 26eb002a and WATCH_NAME 26eb002b, all under the base 26ebXXXX-b012-49a8-b1f8-394fb2032b0f. On this family the client does not address them directly. Every access goes through the tunnel classes listed in the feature and opcode table. [DEC]
 
 A read writes the bare class byte to ALL_REQ, and the answer arrives as an ALL_FEAT notification with the same class byte at index 0 followed by the payload. A write sends class byte plus payload to ALL_FEAT, capped at 20 bytes total. A notification whose first byte is 0xFF signals an error, and the following byte carries the status. Read and write waits time out at 10 seconds. [DEC]
 
@@ -45,65 +43,7 @@ The packed multi-feature channel stays disabled for this family. The model flag 
 
 Two-part transfers apply to class 0x4A among others. The first part arrives with a leading unit byte 0x00 and is cached, the second part arrives with unit byte 0x01 and the two parts are concatenated. [DEC]
 
-## Connect handshake
-
-The handler runs a message-driven state machine. Message 999 aborts the session with a failure cause. Step waits time out at 20 seconds, short waits at 10 seconds. [DEC]
-
-### New connection
-
-1. After service discovery the client checks the primary service list, then starts the configuration. [DEC]
-2. If the client waits for connection, it reads TX_POWER_LEVEL and retries every 3000 ms until the read succeeds. Otherwise it writes the ALL_FEAT CCC descriptor with value 01 00. [DEC]
-3. It writes the MULTIPLE_FEAT CCC descriptor. This family has no multiple server, so the step ends without a write. [DEC]
-4. Read WATCH_NAME: write 0x23 to ALL_REQ. The answer arrives on ALL_FEAT as 0x23 followed by the UTF-8 name bytes, zero padded. [DEC]
-5. Read BLE_FEATURES: write 0x10 to ALL_REQ. Payload byte 7 holds the connection kind. [DEC]
-6. New connections accept kinds 0, 1, 9 and 10. Any other kind aborts with a kind mismatch. [DEC]
-7. The model sets the SMP pairing flag. An unbonded watch triggers the system bond flow at this point, with PIN bytes 00 and a 60 second timeout. A bonded watch continues at step 8. [DEC]
-8. Write APP_INFO: 0x22 followed by 10 identifier bytes and one OS byte with value 02, written to ALL_FEAT. [DEC]
-9. The client stores the read watch name and enters the second half. [DEC]
-
-### Reconnection
-
-A registered watch takes a different first half before the shared second half. [DEC]
-
-1. Enable ALL_FEAT notifications as above, then attempt the MULTIPLE_FEAT CCC write as above. [DEC]
-2. Read APP_INFO: write 0x22 to ALL_REQ. The client compares the 10 identifier bytes and the OS byte against the stored value. A mismatch deletes the watch record and aborts. [DEC]
-3. Read BLE_FEATURES for the connection kind as above. [DEC]
-4. Run the AirData watch-setting write. A pending setting change flags a return-setting update and the client reads BLE_FEATURES again. [DEC]
-5. Write WATCH_NAME back with the stored name: 0x23 followed by the name bytes to ALL_FEAT. [DEC]
-6. Enter the shared second half. Kind 128 skips the name write and enters the AirData update directly. [DEC]
-
-### Second half, all connection kinds
-
-Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 2. Kind 128 enters at step 5. [DEC]
-
-1. Read BLE_SETTINGS: write 0x11 to ALL_REQ. The client modifies the payload and writes it back as 0x11 plus the modified bytes to ALL_FEAT. The feature table lists the changed bytes. [DEC]
-2. Receive the usage-statistics transfer on DRSP category 0x05. After a new pairing the transfer runs with the end-and-commit timeout type. On reconnects of kinds 0 and 1 it runs with the abort timeout type, and kind 3 runs with abort plus the once-a-day guard. Other kinds skip the transfer. [DEC]
-3. Receive the fish data transfer on DRSP category 0x25, which chains into the fish save transfer on category 0x26. Kind 4 skips this step. [DEC]
-4. Receive the exercise record on DRSP category 0x11 with the watch-driven mode. Kind 4 skips this step. [DEC]
-5. Run the AirData sequence against bundled DST and firmware data. [DEC]
-6. Read DST_WATCH_STATE: write 0x1D to ALL_REQ. The client builds new values and writes them back. The write sequence reads DST_SETTING (0x1E) twice, writes both slots, then handles city names and sensor settings where the flags allow. [DEC]
-7. For kinds 0, 1 and 5, read MODE_CUSTOMIZE_2: write 0x4A to ALL_REQ. This class uses the two-part transfer. Other kinds skip this read. [DEC]
-8. For kind 3, write CORRECT_SENSOR (class 0x36) with the altimeter correction value, or run the location-based altimeter correction when that setting is enabled. Other kinds skip this step. [DEC]
-9. Write CURRENT_TIME: 0x09 followed by the 10-byte time payload with reason byte 01, written to ALL_FEAT. Kinds 3 and 4 use the no-wait-response variant, which proceeds after 1000 ms without waiting for the write confirmation. [DEC]
-10. Kinds 3 and 4 disconnect at once with a success-and-disconnect cause. Other kinds finish the session. [DEC]
-
-### Branch behaviour by connection kind
-
-| Kind | Meaning | New connect | Second half entry | Session end | Marks |
-|---|---|---|---|---|---|
-| 0 | Pairing | accepted | BLE_SETTINGS read and write | finish | [DEC] |
-| 1 | Reconnect | accepted | BLE_SETTINGS read and write | finish | [DEC] |
-| 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
-| 3 | Automatic time | rejected | usage-statistics branch | disconnect after time write | [DEC] |
-| 4 | Get time | rejected | usage-statistics branch | disconnect after time write | [DEC] |
-| 5 | Return setting | rejected | BLE_SETTINGS read and write | finish | [DEC] |
-| 9 | Pairing, no part-time link | accepted | BLE_SETTINGS read and write | finish | [DEC] |
-| 10 | Reconnect, no part-time link | accepted | BLE_SETTINGS read and write | finish | [DEC] |
-| 128 | Reconnect after BLE update | rejected | AirData write directly | finish | [DEC] |
-
-Kinds 6, 7, 8, 11 and 17 select dedicated tasks for stopwatch, location-indicator, mission-log, find-me and fish-log sessions in the shared base class. No family 26 feature flag exposes those features, so these kinds should not occur on this model. [DEC][?]
-
-## Feature table
+## Feature and opcode table
 
 Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify.
 
@@ -143,6 +83,64 @@ The client rewrites the DST_WATCH_STATE payload on connect: watch numbers become
 | 0x23 | WATCH_NAME | R/W | UTF-8, zero-padded, truncated to the limited watch name length | [DEC] |
 | 0x26 | MODULE_ID | R | Not read by this handler | [DEC] |
 | 0x28 | WATCH_COND | R | Not read by this handler. Layout recovered from shared code: battery level raw at 0, temperature signed at 1, flash status bits at 2, ephemeris request at 3 (value 1), MTU u16le at 4, log-data status at 6 (1 or 2 means data waiting), modified flags at 7 (bit 0 = Bluetooth settings, bit 1 = home city DST, bit 2 = status change not permitted), lifelog status at 8 | [DEC] |
+
+## Connect sequence
+
+The handler runs a message-driven state machine. Message 999 aborts the session with a failure cause. Step waits time out at 20 seconds, short waits at 10 seconds. [DEC]
+
+### New connection
+
+1. After service discovery the client checks the primary service list, then starts the configuration. [DEC]
+2. If the client waits for connection, it reads TX_POWER_LEVEL and retries every 3000 ms until the read succeeds. Otherwise it writes the ALL_FEAT CCC descriptor with value 01 00. [DEC]
+3. It writes the MULTIPLE_FEAT CCC descriptor. This family has no multiple server, so the step ends without a write. [DEC]
+4. Read WATCH_NAME: write 0x23 to ALL_REQ. The answer arrives on ALL_FEAT as 0x23 followed by the UTF-8 name bytes, zero padded. [DEC]
+5. Read BLE_FEATURES: write 0x10 to ALL_REQ. Payload byte 7 holds the connection kind. [DEC]
+6. New connections accept kinds 0, 1, 9 and 10. Any other kind aborts with a kind mismatch. [DEC]
+7. The model sets the SMP pairing flag. An unbonded watch triggers the system bond flow at this point, with PIN bytes 00 and a 60 second timeout. A bonded watch continues at step 8. [DEC]
+8. Write APP_INFO: 0x22 followed by 10 identifier bytes and one OS byte with value 02, written to ALL_FEAT. [DEC]
+9. The client stores the read watch name and enters the second half. [DEC]
+
+### Reconnection
+
+A registered watch takes a different first half before the shared second half. [DEC]
+
+1. Enable ALL_FEAT notifications as above, then attempt the MULTIPLE_FEAT CCC write as above. [DEC]
+2. Read APP_INFO: write 0x22 to ALL_REQ. The client compares the 10 identifier bytes and the OS byte against the stored value. A mismatch deletes the watch record and aborts. [DEC]
+3. Read BLE_FEATURES for the connection kind as above. [DEC]
+4. Run the AirData watch-setting write. A pending setting change flags a return-setting update and the client reads BLE_FEATURES again. [DEC]
+5. Write WATCH_NAME back with the stored name: 0x23 followed by the name bytes to ALL_FEAT. [DEC]
+6. Enter the shared second half. Kind 128 skips the name write and enters the AirData update directly. [DEC]
+
+### Second half, all connection kinds
+
+Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 2. Kind 128 enters at step 5. [DEC]
+
+1. Read BLE_SETTINGS: write 0x11 to ALL_REQ. The client modifies the payload and writes it back as 0x11 plus the modified bytes to ALL_FEAT. The feature and opcode table lists the changed bytes. [DEC]
+2. Receive the usage-statistics transfer on DRSP category 0x05. After a new pairing the transfer runs with the end-and-commit timeout type. On reconnects of kinds 0 and 1 it runs with the abort timeout type, and kind 3 runs with abort plus the once-a-day guard. Other kinds skip the transfer. [DEC]
+3. Receive the fish data transfer on DRSP category 0x25, which chains into the fish save transfer on category 0x26. Kind 4 skips this step. [DEC]
+4. Receive the exercise record on DRSP category 0x11 with the watch-driven mode. Kind 4 skips this step. [DEC]
+5. Run the AirData sequence against bundled DST and firmware data. [DEC]
+6. Read DST_WATCH_STATE: write 0x1D to ALL_REQ. The client builds new values and writes them back. The write sequence reads DST_SETTING (0x1E) twice, writes both slots, then handles city names and sensor settings where the flags allow. [DEC]
+7. For kinds 0, 1 and 5, read MODE_CUSTOMIZE_2: write 0x4A to ALL_REQ. This class uses the two-part transfer. Other kinds skip this read. [DEC]
+8. For kind 3, write CORRECT_SENSOR (class 0x36) with the altimeter correction value, or run the location-based altimeter correction when that setting is enabled. Other kinds skip this step. [DEC]
+9. Write CURRENT_TIME: 0x09 followed by the 10-byte time payload with reason byte 01, written to ALL_FEAT. Kinds 3 and 4 use the no-wait-response variant, which proceeds after 1000 ms without waiting for the write confirmation. [DEC]
+10. Kinds 3 and 4 disconnect at once with a success-and-disconnect cause. Other kinds finish the session. [DEC]
+
+## Connection kinds
+
+| Kind | Meaning | New connect | Second half entry | Session end | Marks |
+|---|---|---|---|---|---|
+| 0 | Pairing | accepted | BLE_SETTINGS read and write | finish | [DEC] |
+| 1 | Reconnect | accepted | BLE_SETTINGS read and write | finish | [DEC] |
+| 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
+| 3 | Automatic time | rejected | usage-statistics branch | disconnect after time write | [DEC] |
+| 4 | Get time | rejected | usage-statistics branch | disconnect after time write | [DEC] |
+| 5 | Return setting | rejected | BLE_SETTINGS read and write | finish | [DEC] |
+| 9 | Pairing, no part-time link | accepted | BLE_SETTINGS read and write | finish | [DEC] |
+| 10 | Reconnect, no part-time link | accepted | BLE_SETTINGS read and write | finish | [DEC] |
+| 128 | Reconnect after BLE update | rejected | AirData write directly | finish | [DEC] |
+
+Kinds 6, 7, 8, 11 and 17 select dedicated tasks for stopwatch, location-indicator, mission-log, find-me and fish-log sessions in the shared base class. No family 26 feature flag exposes those features, so these kinds should not occur on this model. [DEC][?]
 
 ## Capability matrix
 
@@ -229,6 +227,24 @@ Two disabled flags deserve attention. isUseBleFirmAirData is false, and the BLE 
 | getBleFirmFolderNameIdForAirDataServer | invalid placeholder, consistent with the disabled BLE firmware flag | [DEC] |
 | getTzLibDstIdConvertAddress | timezone library address variant QW5501 | [DEC] |
 
+## Payload layouts
+
+### Usage statistics layout (category 0x05, version 4, 28 bytes)
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 5 | Save time |
+| 5 | 2 | Auto receive count |
+| 7 | 2 | Key-time connection count |
+| 9 | 2 | Normal connection count |
+| 11 | 2 | Find-me count |
+| 13 | 1 | Swap-city count |
+| 14 | 12 | Battery log history, every 8 hours |
+| 26 | 1 | Latest battery log |
+| 27 | 1 | Heavy load monitoring |
+
+Field semantics beyond the labels come from the parser constant names in the artifacts. Scaling and encoding per field are not recovered. [DEC][?]
+
 ## Bulk transfers
 
 Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. [DEC]
@@ -254,23 +270,7 @@ The DRSP notification packet from the watch carries command at 0, category at 1,
 
 The receive path applies no byte inversion and no CRC check to these categories. The inversion and the CRC-16 belong to the phone-to-watch write path used for firmware and AirData blocks, where each block is inverted and trailed by a little-endian CRC-16. [DEC] The exercise record layout is not recovered. [?]
 
-### Usage statistics layout (category 0x05, version 4, 28 bytes)
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 5 | Save time |
-| 5 | 2 | Auto receive count |
-| 7 | 2 | Key-time connection count |
-| 9 | 2 | Normal connection count |
-| 11 | 2 | Find-me count |
-| 13 | 1 | Swap-city count |
-| 14 | 12 | Battery log history, every 8 hours |
-| 26 | 1 | Latest battery log |
-| 27 | 1 | Heavy load monitoring |
-
-Field semantics beyond the labels come from the parser constant names in the artifacts. Scaling and encoding per field are not recovered. [DEC][?]
-
-## Bond behaviour per model
+## Bond behaviour
 
 The model sets the SMP pairing flag. On a new connection with kind 0, 1, 9 or 10 the client checks the bond state after reading BLE_FEATURES. An unbonded watch triggers the system bond flow with PIN bytes 00 and a 60 second timeout, and the configuration waits for bonding before service discovery completes. A bonded watch continues directly to the APP_INFO write. [DEC]
 
@@ -280,7 +280,7 @@ The reconnect path compares the APP_INFO identifier against the stored value. A 
 
 ## Differences between models
 
-The family has one model, so no inter-model differences exist inside the family. The handler itself branches by connection kind, and those branches are listed in the handshake section. Two sibling families share the same base class and differ in the second half: family 33 reads the module ID and watch condition before its transfers, and family 38 uses the packed multi-feature channel for the DST read. This family reads neither and runs the usage-statistics, fish and exercise transfers instead. [DEC]
+The family has one model, so no inter-model differences exist inside the family. The handler itself branches by connection kind, and those branches are listed in the connection kinds section. Two sibling families share the same base class and differ in the second half: family 33 reads the module ID and watch condition before its transfers, and family 38 uses the packed multi-feature channel for the DST read. This family reads neither and runs the usage-statistics, fish and exercise transfers instead. [DEC]
 
 ## Verification status
 
