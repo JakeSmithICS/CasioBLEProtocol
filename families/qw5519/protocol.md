@@ -1,12 +1,8 @@
 # QW5519 family protocol map
 
-Protocol family 9, connection handler QW5519Handler. Four watch models share one handler and near-identical payloads.
-
-Verification marks: [DEC] derived from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers these models. The community captures at /tmp/trrrst-watch cover the F-B100W (family qw3552) and the notes at /tmp/dakk-protocol.md cover the GBD-200 (family qw3475). Neither covers the EQB-501, EQB-800, EQB-900 or GST-B100, so every statement in this document rests on the decompiled artifacts alone and needs hardware verification [?].
-
-Offset convention: message arrays carry the feature class byte at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
-
 ## Scope
+
+Protocol family 9, connection handler QW5519Handler. Four watch models share one handler and near-identical payloads.
 
 Family index 9 groups four models under the handler QW5519Handler, which extends the shared all-features handler base. The handler factory routes switch cases 13 to 16 to this handler. [DEC]
 
@@ -41,9 +37,9 @@ The handler declares only the Casio watch features service as primary. [DEC] All
 
 A read writes the class byte to ALL_REQ, and the answer arrives on ALL_FEAT with the same class byte at index 0. A write sends class byte plus payload to ALL_FEAT, truncated to 20 bytes total. A notification whose class byte is 0xFF signals an error, with the status in payload byte 0. [DEC] Read and write waits in the tunnelling layer time out at 10 seconds. [DEC]
 
-The transport is negotiated at discovery time: the client tunnels only when the watch exposes the ALL_FEAT characteristic. The model flag for all-features tunnelling is enabled for all four models, and the payload offsets that depend on that flag use the tunneled layout. [DEC]
+The transport is negotiated at discovery time: the client tunnels only when the watch exposes the ALL_FEAT characteristic. The model flag for all-features tunnelling is enabled for all four models, and the payload offsets that depend on that flag use the tunnelled layout. [DEC]
 
-## Feature table
+## Feature and opcode table
 
 Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify. [DEC]
 
@@ -52,7 +48,7 @@ Payload offsets exclude the class byte. Dir uses R for read, W for write and N f
 | Class | Name | Dir | Payload layout | Marks |
 |---|---|---|---|---|
 | 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (0 = none, 1 = manual, 4 = timezone change, 8 = DST) | [DEC] |
-| 0x11 | BLE_SETTINGS | R/W | Tunneled offsets: alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, interval mode u16le at 7, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
+| 0x11 | BLE_SETTINGS | R/W | Tunnelled offsets: alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, interval mode u16le at 7, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
 | 0x13 | BASIC | R/W | Layout not recovered for this family | [?] |
 | 0x15 | ALM_1 | R/W | Alarm record access flag enabled, layout not recovered for this family | [DEC][?] |
 | 0x16 | ALM_2 | R/W | Second alarm record access, disabled for this family | [DEC] |
@@ -76,7 +72,7 @@ On connect, the client rewrites BLE_SETTINGS bytes 0 to 2 with the value 0x0A, b
 
 Other class identifiers exist in the shared client (stopwatch 0x1C, hand set 0x1A, exercise 0x2D, location and radio 0x24, and others) but no capability flag of this family enables them, and the connect sequence does not touch them. [DEC]
 
-## Connection sequence
+## Connect sequence
 
 The handler runs a message-driven state machine shared with other all-features families. [DEC]
 
@@ -113,7 +109,7 @@ The handler runs a message-driven state machine shared with other all-features f
 8. Write CURRENT_TIME: class 0x09 followed by the 10-byte time payload. Kinds 3 and 4 use the no-wait-response variant. [DEC]
 9. Kinds 3 and 4 disconnect at once. Other kinds wait 1000 ms and then finish the session. Kind 3 records an automatic-adjustment history entry. [DEC]
 
-### Special kinds
+## Connection kinds
 
 | Kind | Meaning | Handling | Marks |
 |---|---|---|---|
@@ -127,31 +123,6 @@ The handler runs a message-driven state machine shared with other all-features f
 
 No family 9 model exposes the stopwatch, location-indicator, mission-log or fish-log features, so kinds 6, 7, 8, 11 and 17 should not occur. [DEC][?]
 
-## Bulk transfers
-
-Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. [DEC]
-
-DRSP request packet, phone to watch, 5 bytes, write with response. [DEC]
-
-| Field | Offset | Size | Meaning |
-|---|---|---|---|
-| Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
-| Category | 1 | 1 | Transfer category |
-| Length | 2 | 3 | Length u24le |
-
-The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4, and unit u16le at 5 to 6. [DEC] CONVOY notifications carry raw payload blocks, and the receiver concatenates them until the expected length arrives. [DEC] A two-byte CONVOY notification with bytes 03 00 cancels the transfer, and the receiver answers with a DRSP abort. [DEC] The receive timeout sits at 5 seconds, and the DRSP write timeout at 20 seconds. [DEC] Because this family uses the all-features transport, the receiver sends the end-transaction command when the expected byte count arrives, even for watch-driven transfer types. [DEC]
-
-### Categories this family uses
-
-| Category | Data | Size | Finish behaviour | Marks |
-|---|---|---|---|---|
-| 0x05 | Usage statistics, version 1 layout | 102 bytes expected | new connections commit with command 4, reconnects abort with command 3 | [DEC] |
-| 0x02 | DST rule data, phone to watch | bundled blocks | written when the DST version differs, followed by the version information write | [DEC] |
-
-The usage-statistics transfer uses a fixed expected size of 102 bytes rather than a watch-announced length. [DEC] The payload field offsets match the version 1 layout documented in the casioshb100 family map: save time at 0, connection counters at 5 to 14, swap city at 15, pulse output at 16, parukon level history at 20, correct mode at 84, crown turn at 86, battery logs at 87 and 99, heavy load monitoring at 100, hand recovery at 101. [DEC] The byte-level encoding of each counter is not recovered. [?]
-
-Phone-to-watch CONVOY writes carry a one-byte kind prefix. The value 0x05 marks a payload block. Start-state notifications from the watch use kind 0x00 with reason bytes: 1 = low battery, 2 = low temperature, 3 = flash not erased, 4 = busy, 7 = in preparation. [DEC]
-
 ## Capability matrix
 
 The per-model capability flags in the decompiled artifacts evaluate against the model index. All four models share family index 9, so flags that compare the family index apply to all four. Flags that compare one model constant apply to that model only. [DEC]
@@ -160,7 +131,7 @@ The per-model capability flags in the decompiled artifacts evaluate against the 
 
 | Flag | Applies to | Effect | Marks |
 |---|---|---|---|
-| isUseAllFeatures | all four | All-features tunnelling transport, tunneled payload offsets, 19-byte watch name | [DEC] |
+| isUseAllFeatures | all four | All-features tunnelling transport, tunnelled payload offsets, 19-byte watch name | [DEC] |
 | isEnableAlmSetting | all four | Alarm settings access | [DEC] |
 | isEnableTmrSetting | GST-B100 only | Countdown timer settings access | [DEC] |
 | isTriggerEmailCheckFromWatch | EQB-501 only | Watch can trigger a mail check | [DEC] |
@@ -219,7 +190,40 @@ Every flag below evaluates false for all four models unless the enabled table sa
 | getBleFirmFileNameIdForAirDataServer | "00" | [DEC] |
 | getTzLibDstIdConvertAddress | timezone library address variant QW5501 | [DEC] |
 
-## Session bond behaviour
+## Payload layouts
+
+Offset convention: message arrays carry the feature class byte at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
+
+The payload field offsets match the version 1 layout documented in the casioshb100 family map: save time at 0, connection counters at 5 to 14, swap city at 15, pulse output at 16, parukon level history at 20, correct mode at 84, crown turn at 86, battery logs at 87 and 99, heavy load monitoring at 100, hand recovery at 101. [DEC] The byte-level encoding of each counter is not recovered. [?]
+
+Per-feature payload layouts appear inline in the feature and opcode table.
+
+## Bulk transfers
+
+Bulk data moves through the DRSP control characteristic and the CONVOY data characteristic. [DEC]
+
+DRSP request packet, phone to watch, 5 bytes, write with response. [DEC]
+
+| Field | Offset | Size | Meaning |
+|---|---|---|---|
+| Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
+| Category | 1 | 1 | Transfer category |
+| Length | 2 | 3 | Length u24le |
+
+The DRSP notification from the watch carries command at 0, category at 1, total length u24le at 2 to 4, and unit u16le at 5 to 6. [DEC] CONVOY notifications carry raw payload blocks, and the receiver concatenates them until the expected length arrives. [DEC] A two-byte CONVOY notification with bytes 03 00 cancels the transfer, and the receiver answers with a DRSP abort. [DEC] The receive timeout sits at 5 seconds, and the DRSP write timeout at 20 seconds. [DEC] Because this family uses the all-features transport, the receiver sends the end-transaction command when the expected byte count arrives, even for watch-driven transfer types. [DEC]
+
+### Categories this family uses
+
+| Category | Data | Size | Finish behaviour | Marks |
+|---|---|---|---|---|
+| 0x05 | Usage statistics, version 1 layout | 102 bytes expected | new connections commit with command 4, reconnects abort with command 3 | [DEC] |
+| 0x02 | DST rule data, phone to watch | bundled blocks | written when the DST version differs, followed by the version information write | [DEC] |
+
+The usage-statistics transfer uses a fixed expected size of 102 bytes rather than a watch-announced length. [DEC]
+
+Phone-to-watch CONVOY writes carry a one-byte kind prefix. The value 0x05 marks a payload block. Start-state notifications from the watch use kind 0x00 with reason bytes: 1 = low battery, 2 = low temperature, 3 = flash not erased, 4 = busy, 7 = in preparation. [DEC]
+
+## Bond behaviour
 
 The SMP pairing flag is disabled for all four models, so the new-connection flow never triggers a system bond request. The shared handler base contains a bond branch for SMP models, but this family never enters it. [DEC] The no-pairing flag is enabled, so the legacy pairing flow is skipped. [DEC] The create-bond flag is disabled. [DEC] The APP_INFO write at step 9 of the new-connection sequence acts as the pairing record: the watch stores the ten identifier bytes, and later reconnects compare them. [DEC]
 
@@ -236,16 +240,23 @@ Whether family 9 hardware requires or supports an OS-level bond is not verified.
 
 All other capability flags and payload layouts are identical across the four models in the artifacts. [DEC] Whether the hardware differs further is not verified. [?]
 
-## Quirks and open questions
+1. The module ID read is skipped for EQB-501 only, through a constructor argument that depends on the handler switch case, not on a capability flag. [DEC]
+2. The watch-software update channel is disabled for GST-B100 by an explicit model exception, while the BLE-firmware update channel is disabled for all four models. [DEC]
+
+## Verification status
+
+Verification marks: [DEC] derived from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers these models. The community captures in the trrrst-watch project cover the F-B100W (family qw3552) and the dakk protocol notes cover the GBD-200 (family qw3475). Neither covers the EQB-501, EQB-800, EQB-900 or GST-B100, so every statement in this document rests on the decompiled artifacts alone and needs hardware verification [?].
+
+- [DEC] Everything in this document: model list, handler routing, service and characteristic UUIDs, feature class identifiers, connection sequence, payload layouts, bulk transfer framing, capability flags, bond behaviour. Derived from the decompiled Casio software artifacts.
+- [HW] Nothing. No community project or hardware capture covers the EQB-501, EQB-800, EQB-900 or GST-B100. The community project trrrst-watch covers the F-B100W (family qw3552) and the dakk protocol notes cover the GBD-200 (family qw3475).
+- [?] All hardware behaviour of this family, listed in the open questions below.
 
 ### Quirks
 
-1. The module ID read is skipped for EQB-501 only, through a constructor argument that depends on the handler switch case, not on a capability flag. [DEC]
-2. The watch-software update channel is disabled for GST-B100 by an explicit model exception, while the BLE-firmware update channel is disabled for all four models. [DEC]
-3. The usage-statistics version for this family is version 1, the same layout as the earlier casioshb100 family, because the version selection compares model indices and family 9 falls before the first version boundary. [DEC]
-4. The AirData server model numbers evaluate to "0000" for this family, so the DST-data write has no valid server identity. [DEC]
-5. The reconnect path skips the pending-watch-settings write that other all-features families run, through a handler override. [DEC]
-6. The second-half task of this handler has no handler for the AirData completion message, so a kind-128 session would stall after the AirData sequence. Kind 128 presupposes a BLE firmware update, and that channel is disabled for this family. [DEC]
+1. The usage-statistics version for this family is version 1, the same layout as the earlier casioshb100 family, because the version selection compares model indices and family 9 falls before the first version boundary. [DEC]
+2. The AirData server model numbers evaluate to "0000" for this family, so the DST-data write has no valid server identity. [DEC]
+3. The reconnect path skips the pending-watch-settings write that other all-features families run, through a handler override. [DEC]
+4. The second-half task of this handler has no handler for the AirData completion message, so a kind-128 session would stall after the AirData sequence. Kind 128 presupposes a BLE firmware update, and that channel is disabled for this family. [DEC]
 
 ### Open questions
 
@@ -256,9 +267,3 @@ All other capability flags and payload layouts are identical across the four mod
 5. Whether family 9 hardware requires or supports an OS-level bond. [?]
 6. The exact CONVOY block segmentation of the DST data write. [?]
 7. Whether the watch accepts the DST data write given the invalid AirData model number. [?]
-
-## Verification status
-
-- [DEC] Everything in this document: model list, handler routing, service and characteristic UUIDs, feature class identifiers, connection sequence, payload layouts, bulk transfer framing, capability flags, bond behaviour. Derived from the decompiled Casio software artifacts.
-- [HW] Nothing. No community project or hardware capture covers the EQB-501, EQB-800, EQB-900 or GST-B100. The community project at /tmp/trrrst-watch covers the F-B100W (family qw3552) and the notes at /tmp/dakk-protocol.md cover the GBD-200 (family qw3475).
-- [?] All hardware behaviour of this family, listed in the open questions above.
