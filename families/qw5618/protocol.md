@@ -1,12 +1,8 @@
-# qw5618 family protocol map
-
-Protocol family 23, connection handler QW5618Handler. Four watch models share one handler built on the use-all-features base class. The family adds packed multiple feature access, connection and advertise parameter writes, an always-connect time adjustment handshake, schedule timer uploads and lap log downloads on top of the shared sequence.
-
-Verification marks: [DEC] from the decompiled Casio software artifacts, [HW] confirmed by community hardware projects, [?] not recovered or needing hardware verification. No community project covers family 23 hardware, so every statement about these models rests on the decompiled artifacts alone. Community captures exist for family 32 (the trrrst-watch project, F-B100W) and family 22 (the dakk protocol notes, GBD-200) and are cited where they corroborate shared mechanisms.
-
-Offset convention: message arrays carry the feature class byte at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
+# QW5618 family protocol map
 
 ## Scope
+
+Protocol family 23, connection handler QW5618Handler. Four watch models share one handler built on the use-all-features base class. The family adds packed multiple feature access, connection and advertise parameter writes, an always-connect time adjustment handshake, schedule timer uploads and lap log downloads on top of the shared sequence.
 
 Family index 23 groups four models under the handler QW5618Handler, dispatch cases 88, 89, 90 and 91. The handler extends UseAllFeaturesModelHandlerBase and adds its own second half. [DEC]
 
@@ -46,7 +42,37 @@ Packed mode packs several feature accesses into one request. The read request va
 
 Packed mode activates only when three conditions hold together: the CCC on 26eb002f is enabled, the watch reports an MTU of at least 185 in the watch condition payload bytes 4 and 5, and the family flag isUseMultiple is true. That flag is true for family 23. When any condition fails, every packed request falls back to one single request per entry. [DEC]
 
-## Connection sequence
+## Feature and opcode table
+
+Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify.
+
+| Class | Name | Dir | Payload layout | Marks |
+|---|---|---|---|---|
+| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7, fraction at 8, reason at 9 (0 none, 1 manual, 4 timezone change, 8 DST) | [DEC][HW: trrrst-watch layout on family 32] |
+| 0x10 | BLE_FEATURES | R | Byte 7 holds the connection kind | [DEC][HW: dakk-protocol.md on family 22] |
+| 0x11 | BLE_SETTINGS | R/W | Layout in Payload layouts | [DEC] |
+| 0x13 | BASIC | R/W | Flags at 0, light duration at 1, second city code u16le at 7, DST offset at 9, timezone at 10 | [DEC] |
+| 0x15 | SETTING_FOR_ALM_1 | R/W | First alarm block, 4 bytes. Read together with 0x16 because the over-2-alarm flag is true | [DEC] |
+| 0x16 | SETTING_FOR_ALM_2 | R/W | Second alarm block, 16 bytes. The two blocks concatenate into one 20-byte value | [DEC] |
+| 0x18 | SETTING_FOR_TMR | R/W | Timer setting. Layout not recovered | [DEC][?] |
+| 0x1D | DST_WATCH_STATE | R/W | 14 bytes, layout in Payload layouts | [DEC] |
+| 0x1E | DST_SETTING | R/W | 6 bytes, layout in Payload layouts. Two slots | [DEC] |
+| 0x1F | CITY_NAME | R/W | Read per unit byte, written back after the DST settings. Layout not recovered | [DEC][?] |
+| 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android) | [DEC] |
+| 0x23 | WATCH_NAME | R/W | UTF-8, zero padded, truncated to 19 bytes on write | [DEC] |
+| 0x26 | MODULE_ID | R | Module identifier, stored as a hex string | [DEC] |
+| 0x28 | WATCH_COND | R/N | Battery raw at 0, temperature signed at 1, flash status at 2, ephemeris request at 3, MTU u16le at 4, log data status at 6 (1 or 2 means data waiting), modified flags at 7 (bit 0 Bluetooth settings, bit 1 home city DST, bit 2 status change not permitted), lifelog status at 8 | [DEC] |
+| 0x39 | CURRENT_TIME_MANAGER | R/W/N | One command byte per access, layout in the always-connect handshake under Connect sequence | [DEC] |
+| 0x3A | CONNECTION_PARAMETER_MANAGER | R/W | Command byte at 0, minimum interval u16le at 1, maximum interval u16le at 3, latency u16le at 5, supervision timeout u16le at 7 | [DEC] |
+| 0x3B | ADVERTISE_PARAMETER_MANAGER | R/W | Advertise parameter fields, modified only through stored preference overrides. Layout not recovered | [DEC][?] |
+| 0x3C | SETTING_FOR_SCHEDULE_TIMER | W | 12 bytes, layout in Payload layouts | [DEC] |
+| 0x47 | SERVICE_DISCOVERY_MANAGER | N | Watch notifies a command byte: 1 ends the session, 2 requests pairing handling | [DEC] |
+| 0x49 | CONNECTION_CHECK | N/W | Watch notifies 0, the client writes back 1 | [DEC] |
+| 0x20 | VERSION_INFORMATION | R | Version bytes used by the AirData sequence, offsets as in family 10 | [DEC] |
+
+The alarm settings, over-2-alarm and timer settings flags are all true for this family, so the alarm read concatenates class 0x15 and class 0x16 into one 20-byte value and the timer feature is offered. [DEC]
+
+## Connect sequence
 
 ### New connection, first half
 
@@ -99,7 +125,7 @@ Kinds 13 and 14 use the current time manager characteristic ffffff39-0000-1000-8
 
 The internal update sequence of the always-connect server, including any hand movement, is not recovered here. [?]
 
-### Branch behaviour by connection kind
+## Connection kinds
 
 | Kind | Meaning | New connect | Second half entry | Session end | Marks |
 |---|---|---|---|---|---|
@@ -117,108 +143,6 @@ The internal update sequence of the always-connect server, including any hand mo
 | 128 | Reconnect after BLE update | rejected | AirData write directly | SDM command 1, then 1000 ms wait | [DEC] |
 
 When the disconnect-on-time-write flag is set, the session ends right after the time write with the kind recorded as -3 and a success-and-disconnect cause, without waiting for the service discovery manager command. That flag is set when a reconnection restriction check returns time-adjustment-only. [DEC]
-
-## Feature table
-
-Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify.
-
-| Class | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7, fraction at 8, reason at 9 (0 none, 1 manual, 4 timezone change, 8 DST) | [DEC][HW: trrrst-watch layout on family 32] |
-| 0x10 | BLE_FEATURES | R | Byte 7 holds the connection kind | [DEC][HW: dakk-protocol.md on family 22] |
-| 0x11 | BLE_SETTINGS | R/W | Layout below | [DEC] |
-| 0x13 | BASIC | R/W | Flags at 0, light duration at 1, second city code u16le at 7, DST offset at 9, timezone at 10 | [DEC] |
-| 0x15 | SETTING_FOR_ALM_1 | R/W | First alarm block, 4 bytes. Read together with 0x16 because the over-2-alarm flag is true | [DEC] |
-| 0x16 | SETTING_FOR_ALM_2 | R/W | Second alarm block, 16 bytes. The two blocks concatenate into one 20-byte value | [DEC] |
-| 0x18 | SETTING_FOR_TMR | R/W | Timer setting. Layout not recovered | [DEC][?] |
-| 0x1D | DST_WATCH_STATE | R/W | 14 bytes, layout below | [DEC] |
-| 0x1E | DST_SETTING | R/W | 6 bytes, layout below. Two slots | [DEC] |
-| 0x1F | CITY_NAME | R/W | Read per unit byte, written back after the DST settings. Layout not recovered | [DEC][?] |
-| 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android) | [DEC] |
-| 0x23 | WATCH_NAME | R/W | UTF-8, zero padded, truncated to 19 bytes on write | [DEC] |
-| 0x26 | MODULE_ID | R | Module identifier, stored as a hex string | [DEC] |
-| 0x28 | WATCH_COND | R/N | Battery raw at 0, temperature signed at 1, flash status at 2, ephemeris request at 3, MTU u16le at 4, log data status at 6 (1 or 2 means data waiting), modified flags at 7 (bit 0 Bluetooth settings, bit 1 home city DST, bit 2 status change not permitted), lifelog status at 8 | [DEC] |
-| 0x39 | CURRENT_TIME_MANAGER | R/W/N | One command byte per access, layout in the handshake section | [DEC] |
-| 0x3A | CONNECTION_PARAMETER_MANAGER | R/W | Command byte at 0, minimum interval u16le at 1, maximum interval u16le at 3, latency u16le at 5, supervision timeout u16le at 7 | [DEC] |
-| 0x3B | ADVERTISE_PARAMETER_MANAGER | R/W | Advertise parameter fields, modified only through stored preference overrides. Layout not recovered | [DEC][?] |
-| 0x3C | SETTING_FOR_SCHEDULE_TIMER | W | 12 bytes, layout below | [DEC] |
-| 0x47 | SERVICE_DISCOVERY_MANAGER | N | Watch notifies a command byte: 1 ends the session, 2 requests pairing handling | [DEC] |
-| 0x49 | CONNECTION_CHECK | N/W | Watch notifies 0, the client writes back 1 | [DEC] |
-| 0x20 | VERSION_INFORMATION | R | Version bytes used by the AirData sequence, offsets as in family 10 | [DEC] |
-
-The alarm settings, over-2-alarm and timer settings flags are all true for this family, so the alarm read concatenates class 0x15 and class 0x16 into one 20-byte value and the timer feature is offered. [DEC]
-
-### BLE_SETTINGS payload
-
-Same layout as family 10, with auto reconnect hour at offset 11, minute at 12 and connecting period at 13. The connect modification for this family clears bits 0x04 and 0x08 of byte 4 and leaves every other byte to the generic write path. [DEC]
-
-### DST_WATCH_STATE payload
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 1 | Home time watch number |
-| 1 | 1 | World time watch number |
-| 2 | 1 | Home DST state: bit 0 DST on, bit 1 automatic, bit 2 automatic replace |
-| 3 | 1 | World DST state, same bits |
-| 4 | 2 | Home city number u16le |
-| 6 | 2 | World city number u16le |
-| 8 | 6 | Three further city slots u16le, 0xFFFF marks an empty slot |
-
-The write-back sets the watch numbers to 0 and 1, takes the home city from the bundled city data, preserves the world city, sets the three further slots to 0xFFFF and adjusts the DST state bits. [DEC]
-
-### DST_SETTING payload
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 1 | Unit: 0 home time, 1 world time |
-| 1 | 2 | City number u16le |
-| 3 | 1 | UTC offset in 15 minute units, signed |
-| 4 | 1 | DST offset in 15 minute units |
-| 5 | 1 | DST rule identifier |
-
-The home slot is rebuilt from the bundled city data on connect. The world slot preserves the read value with its unit byte set to 1. [DEC]
-
-### SCHEDULE_TIMER payload
-
-| Offset | Size | Meaning |
-|---|---|---|
-| 0 | 1 | Command byte, 1 for the post-connect upload |
-| 1 | 1 | Schedule slot number, 1 to 5 |
-| 2 | 5 | Start time as BCD bytes: year mod 100, month, day, hour, minute. 0xFF filled when empty |
-| 7 | 5 | End time as BCD bytes, same order. 0xFF filled when empty |
-
-Up to five slots are written in sequence after the configuration finishes, for kinds 9, 10, 13 and 14. [DEC]
-
-## Bulk transfers
-
-Bulk data moves through Data Request SP 26eb0023 and Convoy 26eb0024 with the same framing as family 10: a 5-byte phone request holding command, category and length u24le, watch notifications holding command, category, total length u24le and unit u16le, raw Convoy blocks concatenated until the announced length arrives, and a two-byte 03 00 Convoy notification cancelling the transfer. [DEC] The mechanism is confirmed on family 32 hardware by the trrrst-watch project and on family 22 hardware by the dakk protocol notes. [HW: trrrst-watch, dakk-protocol.md]
-
-### Categories this family uses
-
-| Category | Data | Finish behaviour | Marks |
-|---|---|---|---|
-| 0x05 | Usage statistics, version 7 layout, expected size 34 | new connections commit, kinds 9 and 10 abort forced, kinds 13 and 14 abort once a day, other kinds skip | [DEC] |
-| 0x00 | Lap log, watch driven length, extended timeout | abort after receive, runs only when the watch condition log data status is 1 or 2 | [DEC] |
-
-The lap log transfer starts after the configuration finishes, gated on the watch condition log data status byte. For kinds 9, 10, 13 and 14 the schedule timer upload runs first and the lap log receive follows the schedule updated callback. A watch condition change notification after the configuration also triggers the lap log receive. [DEC]
-
-Both payload layouts are not recovered from the reviewed code. [?]
-
-The DRSP write timeout is 20 seconds. The lap log type resets its transfer timeout per received block because it carries the extended timeout flag. [DEC]
-
-Convoy blocks arrive as notifications and are concatenated in arrival order while the receiver counts bytes against the expected or announced length. [DEC] No CRC check and no XOR transform apply to the categories this family uses in the reviewed receive path. Those transforms belong to data types with the receive-data-size flag, which neither category here carries. [DEC]
-
-## AirData channels
-
-| Channel | Family 23 value | Marks |
-|---|---|---|
-| DST and city data model number | 5501 | [DEC] |
-| Watch software model number | 5618 | [DEC] |
-| BLE firmware folder and file | 14531-03, file 03 | [DEC] |
-| Map, Sony firmware, Casio firmware | none, the flags are false | [DEC] |
-| Leap second data | none, the flag is false | [DEC] |
-
-The update channels enabled for this family are DST data, watch software and BLE firmware. The BLE firmware update runs before the watch software write because the ordering flag is true. [DEC]
 
 ## Capability matrix
 
@@ -312,7 +236,83 @@ Two disabled flags deserve attention. isWriteCurrentTimeOnChangedCasioANotWReqNo
 
 The flag isSendAWSFromUsageArea combines isSendAnalyticsForAWS with a stored area preference and is false for this family because the base flag is false. [DEC]
 
-## Session pairing and bonding
+### AirData channels
+
+| Channel | Family 23 value | Marks |
+|---|---|---|
+| DST and city data model number | 5501 | [DEC] |
+| Watch software model number | 5618 | [DEC] |
+| BLE firmware folder and file | 14531-03, file 03 | [DEC] |
+| Map, Sony firmware, Casio firmware | none, the flags are false | [DEC] |
+| Leap second data | none, the flag is false | [DEC] |
+
+The update channels enabled for this family are DST data, watch software and BLE firmware. The BLE firmware update runs before the watch software write because the ordering flag is true. [DEC]
+
+## Payload layouts
+
+Offset convention: message arrays carry the feature class byte at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
+
+### BLE_SETTINGS payload
+
+Same layout as family 10, with auto reconnect hour at offset 11, minute at 12 and connecting period at 13. The connect modification for this family clears bits 0x04 and 0x08 of byte 4 and leaves every other byte to the generic write path. [DEC]
+
+### DST_WATCH_STATE payload
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | Home time watch number |
+| 1 | 1 | World time watch number |
+| 2 | 1 | Home DST state: bit 0 DST on, bit 1 automatic, bit 2 automatic replace |
+| 3 | 1 | World DST state, same bits |
+| 4 | 2 | Home city number u16le |
+| 6 | 2 | World city number u16le |
+| 8 | 6 | Three further city slots u16le, 0xFFFF marks an empty slot |
+
+The write-back sets the watch numbers to 0 and 1, takes the home city from the bundled city data, preserves the world city, sets the three further slots to 0xFFFF and adjusts the DST state bits. [DEC]
+
+### DST_SETTING payload
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | Unit: 0 home time, 1 world time |
+| 1 | 2 | City number u16le |
+| 3 | 1 | UTC offset in 15 minute units, signed |
+| 4 | 1 | DST offset in 15 minute units |
+| 5 | 1 | DST rule identifier |
+
+The home slot is rebuilt from the bundled city data on connect. The world slot preserves the read value with its unit byte set to 1. [DEC]
+
+### SCHEDULE_TIMER payload
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | Command byte, 1 for the post-connect upload |
+| 1 | 1 | Schedule slot number, 1 to 5 |
+| 2 | 5 | Start time as BCD bytes: year mod 100, month, day, hour, minute. 0xFF filled when empty |
+| 7 | 5 | End time as BCD bytes, same order. 0xFF filled when empty |
+
+Up to five slots are written in sequence after the configuration finishes, for kinds 9, 10, 13 and 14. [DEC]
+
+## Bulk transfers
+
+Bulk data moves through Data Request SP 26eb0023 and Convoy 26eb0024 with the same framing as family 10: a 5-byte phone request holding command, category and length u24le, watch notifications holding command, category, total length u24le and unit u16le, raw Convoy blocks concatenated until the announced length arrives, and a two-byte 03 00 Convoy notification cancelling the transfer. [DEC] The mechanism is confirmed on family 32 hardware by the trrrst-watch project and on family 22 hardware by the dakk protocol notes. [HW: trrrst-watch, dakk-protocol.md]
+
+### Categories this family uses
+
+| Category | Data | Finish behaviour | Marks |
+|---|---|---|---|
+| 0x05 | Usage statistics, version 7 layout, expected size 34 | new connections commit, kinds 9 and 10 abort forced, kinds 13 and 14 abort once a day, other kinds skip | [DEC] |
+| 0x00 | Lap log, watch driven length, extended timeout | abort after receive, runs only when the watch condition log data status is 1 or 2 | [DEC] |
+
+The lap log transfer starts after the configuration finishes, gated on the watch condition log data status byte. For kinds 9, 10, 13 and 14 the schedule timer upload runs first and the lap log receive follows the schedule updated callback. A watch condition change notification after the configuration also triggers the lap log receive. [DEC]
+
+Both payload layouts are not recovered from the reviewed code. [?]
+
+The DRSP write timeout is 20 seconds. The lap log type resets its transfer timeout per received block because it carries the extended timeout flag. [DEC]
+
+Convoy blocks arrive as notifications and are concatenated in arrival order while the receiver counts bytes against the expected or announced length. [DEC] No CRC check and no XOR transform apply to the categories this family uses in the reviewed receive path. Those transforms belong to data types with the receive-data-size flag, which neither category here carries. [DEC]
+
+## Bond behaviour
 
 No bonding runs in the configuration flow. The family flag isSmpPairing is false, so the new connection first half skips the bond branch. The family flag isNoPairing is true, so the generic pairing task after a settings write is skipped. [DEC] The service discovery manager command 2 makes the client write the mild alert level to the link loss characteristic rather than bond, because the pairing-instead-of-link-loss flag is false. [DEC]
 
@@ -320,7 +320,7 @@ The always-connect flag changes one behavioural detail: on a new connection the 
 
 Whether family 23 watches bond at the system level outside the configuration flow is not recovered. [?]
 
-## Model differences
+## Differences between models
 
 No protocol differences exist between ECB_10, ECB_20, ECB_30 and ECB_40. All four share model index 23, the same handler, the same dispatch behaviour and identical capability flag values. The only differences are the advertised contain-names and the dispatch case numbers 88 to 91. [DEC] Any hardware difference between the four models, for example schedule timer support or log memory size, is not visible in the reviewed code. [?]
 
@@ -328,11 +328,11 @@ Compared with family 10, the family 23 handler adds the advertise and connection
 
 ## Verification status
 
+Verification marks: [DEC] from the decompiled Casio software artifacts, [HW] confirmed by community hardware projects, [?] not recovered or needing hardware verification. No community project covers family 23 hardware, so every statement about these models rests on the decompiled artifacts alone. Community captures exist for family 32 (the trrrst-watch project, F-B100W) and family 22 (the dakk protocol notes, GBD-200) and are cited where they corroborate shared mechanisms.
+
 - [DEC] All content: handler structure, tunnelling and packed transport, connect sequence, feature classes, payload layouts, bulk transfer framing, AirData channels, capability flags, pairing behaviour. Derived from the decompiled Casio software artifacts.
 - [HW] The tunnelling format, feature class values, current time layout and bulk transfer framing are corroborated by community projects on other families: the dakk protocol notes on family 22 (GBD-200) and the trrrst-watch project on family 32 (F-B100W). No community project covers family 23 models.
 - [?] Watch side behaviour of every step. The usage statistics version 7 payload layout. The lap log payload layout. The city name payload layout. The advertise parameter manager layout. The internal sequence of the always-connect time adjustment server. The exact byte positions of packed mode error entries. Whether all four models expose the packed characteristics and report an MTU of at least 185.
-
-## Quirks and open questions
 
 ### Quirks
 
