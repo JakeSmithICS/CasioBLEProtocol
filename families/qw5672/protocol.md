@@ -255,6 +255,8 @@ MTG-B3000 alone sets `isUseDstWatchStateAutoDstRep()` true via switch case 20. T
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 No community hardware captures exist for any family 29 model. All marks are [DEC] unless noted [?].
 
 ### Quirks

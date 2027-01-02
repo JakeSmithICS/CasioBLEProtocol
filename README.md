@@ -31,6 +31,10 @@ Open [families/INDEX.md](families/INDEX.md) and search for the model name, for e
 - Multi-byte integers are little-endian unless stated otherwise.
 - Verification marks: [HW] verified on real hardware, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified on the specific model.
 
+## How to contribute
+
+Hardware captures are the contribution this project needs most. Most family maps rest on decompiled artifacts alone and list what still needs verifying on a real watch. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to capture and submit one.
+
 ## Status
 
 | Area | State |

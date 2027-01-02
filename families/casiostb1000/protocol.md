@@ -198,6 +198,8 @@ The STB-1000 is the only model at family index 4. It sits between the G-Shock ty
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community hardware captures exist for this model. Every statement in this document carries [DEC] or [?] only.
 
 | Claim | Mark |

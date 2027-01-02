@@ -290,6 +290,8 @@ Update server identifiers per model [DEC]:
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 DEC marks in this document derive from the decompiled Casio software artifacts and cover the model list, handler routing, feature identifiers, the connect sequence, the connection kind table, the capability flags and the bulk transfer framing. HW marks name the captured sibling family, because community captures exist for families 22 and 32 only and no capture covers the eight models of this family. Hardware verification outstanding:
 
 - The battery raw scale to percent mapping is unknown. The low-battery threshold for this family is 18 [DEC][?].

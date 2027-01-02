@@ -392,6 +392,8 @@ GBD-800 and GMD-B800 use watch software model number 3464 while GBA-800, BSA-B10
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Every claim on this page comes from decompiled Casio software artifacts [DEC] unless marked [HW] or [?].
 No community hardware captures exist for these five models, so no family-13 layout carries [HW].
 Captures from other families appear only as cross-family references and are marked as such.

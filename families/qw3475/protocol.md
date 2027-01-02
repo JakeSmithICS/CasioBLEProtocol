@@ -440,6 +440,8 @@ The mixed-flags table in the capability matrix lists every capability flag that 
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [HW] verified on real hardware, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified.
 
 Community hardware captures exist for GBD-200 only, so [HW] marks in this document come from that model [HW].

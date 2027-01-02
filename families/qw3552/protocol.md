@@ -297,6 +297,8 @@ Hardware captures exist for the F-B100W only. Statements about the other four mo
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [HW] verified on real hardware through community captures, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified. Community captures cover the F-B100W only, so [HW] statements about other models need re-verification.
 
 ### Quirks

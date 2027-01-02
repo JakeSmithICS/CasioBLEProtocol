@@ -307,6 +307,8 @@ The watch software server number is the only flag value that splits the family. 
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 ### [DEC] from decompiled artifacts
 
 - Family index, model list, handler name and switch cases

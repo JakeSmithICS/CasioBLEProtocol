@@ -337,6 +337,8 @@ One quirk deserves attention. The watch-condition gate in the handler compares t
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Derived from the decompiled Casio software artifacts [DEC]: the dispatch case, the service and characteristic UUIDs, the tunnelling formats, the full connect sequence, the connection kind table, the capability flags and their values, the BLE_SETTINGS connect rewrite, the DST payload layouts, the watch-condition gate, the DEX write-back size, the DRSP and CONVOY packet formats, the transfer categories, and the pairing behaviour.
 
 Confirmed by hardware captures or community projects [HW]: none. The community projects cover the F-B100W (family qw3552) and the GBD-200 (family qw3475) only. Both share the all-features tunnelling transport with this family, so their captures corroborate the transport layer in general, but no capture covers the GA-B010.

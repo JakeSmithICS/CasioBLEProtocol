@@ -349,6 +349,8 @@ The capability matrix lists the two flags that differ inside the family and thei
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] unverified. No community captures exist for this family, so family claims carry [DEC] or [?]. Family 32 captures are cited where they exist and are marked as family 32.
 
 No community hardware captures exist for any model in this family, so every layout remains unverified on real hardware [?].

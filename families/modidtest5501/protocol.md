@@ -279,6 +279,8 @@ The family has one model, so there are no intra-family differences. The handler 
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
 
 [DEC] items: the model-to-family mapping, the dispatch case, the handler structure, the six-step connect sequence, the terminate task, the tunnelling mechanism, every capability flag value, the VERSION_INFO offsets, the APP_INFO-free and time-write-free flow.

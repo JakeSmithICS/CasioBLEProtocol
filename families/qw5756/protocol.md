@@ -350,6 +350,8 @@ All other capability flags, payload layouts, handshake steps and transfer behavi
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 ### [DEC] derived from decompiled artifacts
 
 - All GATT UUIDs and the characteristic table

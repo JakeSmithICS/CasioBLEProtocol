@@ -279,6 +279,8 @@ The four models share one handler, one payload set and one capability set. The d
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 ### Open questions
 
 1. Payload layouts for BASIC (0x13) and ALM_1 (0x15). The alarm flag is enabled, but no layout was recovered. [?]

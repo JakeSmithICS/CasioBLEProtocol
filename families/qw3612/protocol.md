@@ -278,6 +278,8 @@ The family has one model, so no inter-model differences exist inside the family.
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [DEC] from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers the DW-BX6900, so this map carries no [HW] marks. Community captures exist for the F-B100W (family qw3552) and the GBD-200 (family qw3475) only.
 
 Derived from the decompiled Casio software artifacts [DEC]: the dispatch case, the service and characteristic UUIDs, the tunnelling formats including the packed channel, the full connect sequence, the connection kind table, the capability flags and their values, the BLE_SETTINGS connect rewrite, the DST payload layouts, the DRSP and CONVOY packet formats, the transfer category, and the pairing behaviour.

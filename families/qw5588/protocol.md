@@ -272,6 +272,8 @@ The OCW-T200 model sets the serial-number request flag. After the module-ID read
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [HW] verified on real hardware through community captures, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified. No community hardware captures cover this family. All statements rest on decompiled artifacts alone unless marked otherwise.
 
 ### [DEC] from decompiled artifacts

@@ -363,6 +363,8 @@ Every other capability flag evaluates identically for the twelve models, because
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Evidence marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community captures exist for family 27 models at the time of writing. [HW] marks in this file come from captures on sibling families 32 (F-B100W) and 22 (GBD-200), which share the same transport design per [DEC].
 
 ### Quirks

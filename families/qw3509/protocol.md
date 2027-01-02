@@ -268,6 +268,8 @@ The four models share one handler, one payload set and one capability set. The d
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [DEC] derived from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers these models. The community captures in the trrrst-watch project cover the F-B100W (family qw3552) and the dakk protocol notes cover the GBD-200 (family qw3475). Neither covers the DW-B5600, GA-B001, G-B001 or ECB-S10, so every statement in this document rests on the decompiled artifacts alone and needs hardware verification [?].
 
 - [DEC] Everything in this document: model list, handler routing, service and characteristic UUIDs, feature class identifiers, connection sequence, payload layouts, bulk transfer framing, capability flags, bond behaviour. Derived from the decompiled Casio software artifacts.

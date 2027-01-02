@@ -361,6 +361,8 @@ The DEX-sequence skip flag compares the PRW_B1000 model constant directly. The G
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 ### [DEC] from decompiled artifacts
 
 - Family index, model list, handler name and switch cases

@@ -335,6 +335,8 @@ The family has one model, so there are no intra-family differences. Dispatch cas
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
 
 [DEC] items: the model-to-family mapping, the dispatch case, the two-half connect sequence with all branch points, the SMP bond step, the BLE_SETTINGS rewrite bytes, the CURRENT_TIME payload and its DST-state refusal path, the APP_INFO payload, the WATCH_COND offsets, the VERSION_INFO offsets, the multiple-packed DST read request bytes, every capability flag value, the update-server table entries, the transfer categories and timeout types.

@@ -335,6 +335,8 @@ The QX-code flag applies to exactly four models: OCW-T6000, OCW-T4000A, OCW-T400
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks used throughout:
 
 | Mark | Meaning |

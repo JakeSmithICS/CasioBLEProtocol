@@ -306,6 +306,8 @@ No bond flow runs for this family. The SMP pairing flag is false and the no-pair
 
 ## Verification status
 
+**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+
 Verification marks: [DEC] from decompiled Casio software artifacts, [?] inferred or unverified. No community hardware captures exist for any model in this family, so no [HW] marks appear. Every payload layout needs verification on real hardware. [?]
 
 ### Quirks
