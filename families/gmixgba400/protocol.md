@@ -1,34 +1,69 @@
-# GMIX_GBA_400 unsupported note
+# GMIX_GBA_400 protocol report
 
-Model GMIX_GBA_400, advertised contain-name GBA-400, family index 3. No protocol map exists for this model. [DEC]
+## Scope
 
-## Why no map exists
+The device enum identifies `GMIX_GBA_400` as family index 3. The app factory has no handler for this entry. [DEC]
 
-The model appears in the device type enumeration of the decompiled Casio software artifacts with family index 3, the contain-name "GBA-400" and a service size of 10. The advertised name would carry the prefix "CASIO " before the contain-name. [DEC]
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `GMIX_GBA_400` | `GBA-400` | 3 | None | [DEC] |
 
-The repository family index lists the model with a null handler and no dispatch switch case. The handler factory in the artifacts has no case that maps this model to a handler class, and the model name does not appear anywhere in the handler definitions. The dispatch default branch throws an unsupported-operation exception for it. [DEC]
+The enum includes the name match `GBA-400` and service-size parameter 10. [DEC]
 
-No connection handler means no GATT service list, no handshake sequence, no opcode table and no payload layouts are defined for this model in the artifacts. There is nothing to document at protocol level. [DEC]
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
-## Traces in the artifacts
+## GATT services and characteristics
 
-A few capability flags name the model directly, which confirms the enumeration entry exists even though no handler consumes it. [DEC]
+The app build has no handler from which to establish a GATT inventory for the GBA-400. [?]
 
-| Flag | Value for GMIX_GBA_400 | Marks |
-|---|---|---|
-| isEnableAppControl | true | [DEC] |
-| isEnableHighPerformanceMode | true | [DEC] |
-| isPartTimeLink | true | [DEC] |
-| isRequestConnectionPriorityOnConnect | true | [DEC] |
-| isUseAllFeatures | false | [DEC] |
-| isSmpPairing | false | [DEC] |
+## Feature and opcode table
 
-Family index 3 sits between family 2, which routes to GshockTypeBHandler, and family 4, which routes to CasioStb1000Handler. Neither neighbour claims this model. [DEC]
+The app build has no handler from which to establish the GBA-400 feature IDs. [?]
+
+## Connect sequence
+
+The app factory has no dispatch case for this model and rejects the entry. [DEC]
+
+## Connection kinds
+
+The connection kinds used by the GBA-400 companion app remain open. [?]
+
+## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isEnableAppControl` | Enabled | [DEC] |
+| `isEnableHighPerformanceMode` | Enabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isRequestConnectionPriorityOnConnect` | Enabled | [DEC] |
+| `isUseAllFeatures` | Disabled | [DEC] |
+
+## Payload layouts
+
+The reviewed app build leaves the GBA-400 byte layout open. [?]
+
+## Bulk transfers
+
+The reviewed sources leave GBA-400 bulk transfer support open. [?]
+
+## Bond behaviour
+
+The GBA-400 pairing flow remains open. The flags above belong to the CASIO WATCHES device enum. [?]
+
+## Differences between models
+
+This entry covers one model. [DEC]
 
 ## Verification status
 
-Derived from the decompiled Casio software artifacts [DEC]: the enumeration entry, the null handler in the repository index, the missing dispatch case, and the flag values above.
+### Evidence scope
 
-Confirmed by hardware captures or community projects [HW]: none. No community project covers the GBA-400.
+Casio documents Bluetooth Smart support and a separate GBA-400+ app. See the [GBA-400 product page](https://www.casio.com/intl/watches/gshock/product.GBA-400-1A/) and the [module 5413 guide](https://support.casio.com/global/en/wat/manual/5413_en/YLGNSYboiqyekj.html).
 
-Not recovered [?]: whether the GBA-400 hardware speaks any BLE protocol at all, and which handler family it would belong to if support were ever added.
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
+
+The GBA-400+ wire protocol needs a separate source or device capture. [?]

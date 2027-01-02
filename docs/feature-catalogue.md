@@ -1,20 +1,14 @@
 # Feature catalogue
 
-This catalogue lists every feature identifier exchanged over the ALL_REQ and ALL_FEAT characteristics of the Casio watch features service, covering the feature ID to name mapping, the direction of each feature, and the payload byte layout where the decompiled artifacts define one.
+This catalogue lists feature identifiers from the Android app and reviewed captures. The entries give the operation and the payload layout where the sources establish them.
 
-Sources and verification marks:
-
-| Mark | Meaning |
-|---|---|
-| [HW] | Verified on real hardware by community captures |
-| [DEC] | From decompiled Casio software artifacts |
-| [?] | Inferred or not verified |
+See [Sources](sources.md) for the evidence marks.
 
 Offsets in every layout table are relative to the first payload byte after the feature ID byte. The feature ID byte itself is not counted. Multi-byte fields are little endian unless the table says otherwise.
 
 ## Transport
 
-A read sends the single feature ID byte to ALL_REQ and the answer arrives on ALL_FEAT with the same ID in byte 0. A write sends the feature ID byte followed by the payload to ALL_FEAT. An error arrives as a notification whose first payload byte is 0xFF, with the status code in the next byte. Each exchange carries a 10 second timeout. [DEC][HW]
+A read sends the single feature ID byte to ALL_REQ and the answer arrives on ALL_FEAT with the same ID in byte 0. A write sends the feature ID byte followed by the payload to ALL_FEAT. An error notification starts with 0xFF followed by the status code. [DEC][HW: F-B100W] The Android client waits up to 10 seconds for each exchange. [DEC]
 
 The ALL_FEAT payload is at most 20 bytes including the feature ID byte on the default MTU, so larger values are split across unit-numbered reads. [DEC]
 
@@ -22,7 +16,7 @@ Some features are read in two units. The client sends a unit selector byte after
 
 ## Family index
 
-Capabilities are gated per family. The decompiled device enum assigns each model a family index, and models that share an index share one capability set. The index values used in this catalogue:
+The app uses both the family index and the individual device enum entry to select capabilities. The family indices below group the client paths described in this catalogue.
 
 | Index | Example models |
 |---|---|
@@ -70,7 +64,7 @@ Direction: write. Sets the alert level on the link loss service. Value 0 no aler
 
 ### 0x01 IMMEDIATE_ALERT_ALERT_LEVEL
 
-Direction: write. Sets the alert level on the immediate alert service, used to make the watch sound from the phone. Value 0 no alert, 1 mild, 2 high. [DEC][HW]
+Direction: write. Sets the alert level on the immediate alert service, used to make the watch sound from the phone. Value 0 no alert, 1 mild, 2 high. [DEC][HW: F-B100W]
 
 ### 0x03 PHONE_ALERT_STATUS_RINGER_CP
 
@@ -82,7 +76,7 @@ Direction: notify. Carries new alert notifications from the watch to the phone o
 
 ### 0x09 CURRENT_TIME
 
-Direction: write. Sets the watch date and time. Ten byte payload. [DEC][HW]
+Direction: write. Sets the watch date and time. Ten byte payload. [DEC][HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
@@ -100,7 +94,7 @@ Present on every family that exposes the current time service. [DEC]
 
 ### 0x0A FIND_ME_ALERT_LEVEL
 
-Direction: notify. Carries the find me alert level from the watch to the phone on the Casio immediate alert service. Value 2 high starts the phone alert, value 0 stops it. [DEC][HW]
+Direction: notify. Carries the find me alert level from the watch to the phone on the Casio immediate alert service. Value 2 high starts the phone alert, value 0 stops it. [DEC][HW: F-B100W]
 
 ### 0x0B VIRTUAL_SERVER_FEATURES
 
@@ -128,14 +122,15 @@ These identifiers route to the Casio watch features service. They form the core 
 
 ### 0x10 BLE_FEATURES
 
-Direction: read. Reports the connection kind that caused the watch to connect, plus identification bytes. Read first on every connection because the kind byte selects the session flow. [DEC][HW]
+Direction: read. Reports the connection kind that caused the watch to connect, plus identification bytes. The app reads it during the handshake and uses the kind byte to select the session flow. [DEC][HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
-| 0 | 7 | Opaque identification bytes, community captures show MAC address bytes here | n/a |
+| 0 | 6 | Watch MAC address in reverse order in the F-B100W codec [HW: F-B100W] | n/a |
+| 6 | 1 | Meaning open [?] | n/a |
 | 7 | 1 | Connection kind, see table below | n/a |
 
-Connection kind values in byte 7: [DEC][HW]
+The app recognises these connection kinds in payload byte 7. [DEC]
 
 | Value | Meaning |
 |---|---|
@@ -163,7 +158,7 @@ Present on every family that uses the all features transport, which is family in
 
 ### 0x11 BLE_SETTINGS
 
-Direction: read, write, notify. Holds the BLE link and alert preferences. The layout below is the all features tunnel layout used by family index 9 and later. [DEC][HW]
+Direction: read, write, notify. Holds the BLE link and alert preferences. The layout below is the all features tunnel layout used by family index 9 and later. [DEC][HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
@@ -182,7 +177,7 @@ Direction: read, write, notify. Holds the BLE link and alert preferences. The la
 
 Alert field values: 0 display only, 1 electronic sound, 2 vibration, 3 vibration and sound. Vibration pattern values: 0, 1, 2 select pattern A, B, C. Alarm sound values: 2, 5, 10 seconds. [DEC]
 
-The connect sequence writes bytes 0 to 2 as 10, byte 3 as 6, and clears bits 0x0C of byte 4. The default auto reconnect time is 00:30, giving four sync points per day at 00:30, 06:30, 12:30 and 18:30. [DEC][HW]
+The connect sequence writes bytes 0 to 2 as 10, byte 3 as 6, and clears bits 0x0C of byte 4. The default auto reconnect time is 00:30, giving four sync points per day at 00:30, 06:30, 12:30 and 18:30. [DEC][HW: F-B100W]
 
 On legacy families below index 9 the same fields sit at different offsets on the direct characteristic: auto reconnect hour at byte 17, minute at byte 18, connecting period at byte 19. [DEC]
 
@@ -190,32 +185,32 @@ Present on every family that uses the all features transport. [DEC]
 
 ### 0x13 BASIC
 
-Direction: read, write. Holds the basic watch preferences. The mandatory header is two bytes, and world time models append a second city block. [DEC][HW]
+Direction: read, write. Holds the basic watch preferences. The mandatory header is two bytes, and world time models append a second city block. [DEC][HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
 | 0 | 1 | Bitflags: 0x01 24 hour display, 0x02 operation sound, 0x04 auto light, 0x10 power saving, 0x20 beep, 0x40 vibration | n/a |
-| 1 | 1 | Light duration in seconds, 3 or 6 | n/a |
-| 3 | 1 | Date order [HW] | n/a |
-| 4 | 1 | Language [HW] | n/a |
+| 1 | 1 | The app defines values 3 and 6. See the F-B100W illumination mapping below. | n/a |
+| 3 | 1 | Date order [HW: F-B100W] | n/a |
+| 4 | 1 | Language [HW: F-B100W] | n/a |
 | 7 | 2 | Second city code, world time models | little endian |
 | 9 | 1 | Second city DST offset, 0 standard time, 4 daylight time | n/a |
 | 10 | 1 | Second city time zone, signed, units of 15 minutes | n/a |
 
 Bytes 2, 5 and 6 are not assigned in the decompiled artifacts. The second city block at bytes 7 to 10 applies to world time models, and whether family 32 uses that block is not confirmed. [?]
 
-The BASIC value length and the meaning of bytes 2, 5, 6 on F-B100W are unconfirmed. [?]
+F-B100W BASIC uses the low nibble at payload offset 1 for the illumination choice. Casio documents 1.5 and 3 seconds for this model. A captured BASIC message used in the TRRRST Watch tests contains 11 payload bytes. The meaning of offsets 2, 5 and 6 remains open. See the [module 3589 specifications](https://support.casio.com/global/en/wat/manual/3589_en/UQIDSYbzkzocku.html). [HW: F-B100W][?]
 
 Present on every family that exposes the basic setting. [DEC]
 
 ### 0x15 SETTING_FOR_ALM_1
 
-Direction: read, write. Carries alarm 1 of 5. Four byte payload. [DEC][HW]
+Direction: read, write. Carries alarm 1 of 5. Four byte payload. [DEC][HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
 | 0 | 1 | Flags: 0x40 alarm on daily, 0x20 one time, 0x10 snooze, 0x80 hourly chime on alarm 1 only | n/a |
-| 1 | 1 | Reserved, observed constant 0x40 [HW][?] | n/a |
+| 1 | 1 | Reserved, observed constant 0x40 [HW: F-B100W][?] | n/a |
 | 2 | 1 | Hour, 0 to 23 | n/a |
 | 3 | 1 | Minute, 0 to 59 | n/a |
 
@@ -225,7 +220,7 @@ Gated by the alarm setting capability. Enabled on families 5, 6, 9, 10, 12, 13, 
 
 ### 0x16 SETTING_FOR_ALM_2
 
-Direction: read, write. Carries alarms 2 to 5 of 5. Sixteen byte payload, four bytes per alarm in the same layout as 0x15. [DEC][HW]
+Direction: read, write. Carries alarms 2 to 5 of 5. Sixteen byte payload, four bytes per alarm in the same layout as 0x15. [DEC][HW: F-B100W]
 
 Used only on families with the over two alarm setting capability, which splits the five alarms across 0x15 and 0x16. The client reads 0x15 then 0x16 and concatenates them into one 20 byte value. [DEC]
 
@@ -233,7 +228,7 @@ Enabled on families 6, 13, 14, 15, 17, 22, 23, 26, 27, 28, 30, 31, 32, 33, 34, 3
 
 ### 0x18 SETTING_FOR_TMR
 
-Direction: read, write. Carries the countdown timer. Fifteen byte payload. [DEC][HW]
+Direction: read, write. Carries the countdown timer. The F-B100W writer uses a 15-byte message with a 14-byte payload. [DEC][HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
@@ -242,11 +237,9 @@ Direction: read, write. Carries the countdown timer. Fifteen byte payload. [DEC]
 | 2 | 1 | Second | n/a |
 | 6 | 1 | State, 0xFC resets timer 1 | n/a |
 
-Bytes 3 to 5 and 7 to 14 are not assigned in the decompiled artifacts. [?]
+The F-B100W implementation preserves the remaining payload bytes. The meaning of those bytes on that model remains open. [?]
 
-Timer bytes 3 to 5 and 7 to 14 on F-B100W are unconfirmed. [?]
-
-The countdown timer capability flag does not list family 32, yet community hardware captures read and write this feature on F-B100W. Treat family 32 support as unverified against the official capability set. [DEC][HW][?]
+The app disables its countdown-timer settings predicate for family 32. The F-B100W implementation uses feature 0x18. This evidence applies to F-B100W. [DEC][HW: F-B100W]
 
 ### 0x19 DESTINATION_OF_KEY_COMMANDER
 
@@ -264,7 +257,7 @@ Direction: read, write. Carries the stopwatch setting. Layout not determined in 
 
 ### 0x1D DST_WATCH_STATE
 
-Direction: read, write. Reports the home time and world time DST state and the assigned city numbers. Fourteen byte payload. [DEC][HW]
+Direction: read, write. Reports the home time and world time DST state and the assigned city numbers. Fourteen byte payload. [DEC][HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
@@ -280,11 +273,11 @@ Direction: read, write. Reports the home time and world time DST state and the a
 
 City number special values: 0xFFFF no city, 0xFFFD unsupported, 0xFFFE, 0xFFFC and 0xFFFB cleared. [DEC]
 
-Present on families with world time and DST support, including family 32. [DEC][HW]
+Present on families with world time and DST support, including family 32. [DEC][HW: F-B100W]
 
 ### 0x1E DST_SETTING
 
-Direction: read, write. Carries one city DST rule slot. Six byte payload. Read twice to fetch the home time slot and the world time slot. [DEC][HW]
+Direction: read, write. Carries one city DST rule slot. Six byte payload. Read twice to fetch the home time slot and the world time slot. [DEC][HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
@@ -294,7 +287,7 @@ Direction: read, write. Carries one city DST rule slot. Six byte payload. Read t
 | 4 | 1 | DST offset, units of 15 minutes | n/a |
 | 5 | 1 | DST rule identifier | n/a |
 
-Present on families with world time and DST support, including family 32. [DEC][HW]
+Present on families with world time and DST support, including family 32. [DEC][HW: F-B100W]
 
 ### 0x1F CITY_NAME
 
@@ -310,7 +303,7 @@ Not enabled for family 32, the city name read and write capability flag does not
 
 ### 0x20 VERSION_INFORMATION
 
-Direction: read, write. Reports the firmware and data versions on the watch. The write path is used during firmware and data updates. [DEC][HW]
+The app can read and write firmware and data version information. [DEC] The GBD-200 capture shows a read. [HW: GBD-200]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
@@ -355,7 +348,7 @@ Present on every family that uses the all features transport. [DEC]
 
 ### 0x23 WATCH_NAME
 
-Direction: read, write. Carries the watch display name as UTF-8 bytes, zero padded. The write path truncates to a model specific length. The read path strips all zero bytes before decoding. Nineteen bytes on family 32. [DEC][HW]
+Direction: read, write. Carries the watch display name as UTF-8 bytes, zero padded. The write path truncates to a model specific length. The read path strips all zero bytes before decoding. Nineteen bytes on family 32. [DEC][HW: F-B100W]
 
 Present on every family that exposes the watch features service. [DEC]
 
@@ -377,9 +370,7 @@ Direction: write. Carries leap second data. Six byte payload: byte 0 and byte 1 
 
 Direction: read. Reports the Casio module number as an ASCII hex string. [DEC]
 
-Whether the value reports 3589 on F-B100W is not confirmed. [?]
-
-The MODULE_ID value on F-B100W is unconfirmed. [?]
+The manual identifies F-B100W as module 3589. The value returned by feature 0x26 on F-B100W remains open. [?]
 
 Present on every family that exposes the watch features service. [DEC]
 
@@ -389,7 +380,7 @@ Direction: read. Reports the machine type data. Layout not determined in the dec
 
 ### 0x28 WATCH_CONDITION
 
-Direction: read, notify. Reports the live watch condition. [DEC][HW]
+Direction: read, notify. Reports the live watch condition. [DEC][HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
@@ -402,7 +393,7 @@ Direction: read, notify. Reports the live watch condition. [DEC][HW]
 | 7 | 1 | Modified flags: bit 0 BT, bit 1 home city DST, bit 2 watch status not permitted | n/a |
 | 8 | 1 | Lifelog data status, bit 0 set means lifelog data present | n/a |
 
-Battery and temperature are confirmed on hardware. The mapping from the raw battery byte to a percentage is not determined, though the family 32 low battery update threshold is 28. [HW][?]
+F-B100W evidence identifies the battery and temperature fields. [HW: F-B100W] The battery scale remains open. [?] The app uses 28 as its family 32 low-battery update threshold. [DEC]
 
 Present on every family that exposes the watch features service. [DEC]
 
@@ -428,7 +419,7 @@ Direction: read, notify. Carries the stopwatch control state. Byte 0 holds the c
 
 ### 0x2D SETTING_FOR_EXERCISE
 
-Direction: read, write. Carries the exercise profile. Ten byte payload. The decompiled code passes this payload through without decoding it, so the layout below comes from community hardware captures. [DEC][HW]
+The app reads and writes an exercise profile. [DEC] The TRRRST Watch codec uses a 10-byte F-B100W message, including the opcode. The offsets below refer to its nine payload bytes. [HW: F-B100W]
 
 | Offset | Size | Meaning | Endianness |
 |---|---|---|---|
@@ -436,9 +427,8 @@ Direction: read, write. Carries the exercise profile. Ten byte payload. The deco
 | 1 | 4 | Step goal, BCD | little endian |
 | 5 | 2 | Height, BCD, each byte XOR 0xFF | little endian |
 | 7 | 2 | Weight, BCD, each byte XOR 0xFF | little endian |
-| 9 | 1 | Not determined [?] | n/a |
 
-EXERCISE byte 0 and byte 9 on F-B100W are unconfirmed. [?]
+The F-B100W codec preserves payload byte 0 when updating the profile. Its meaning remains open. [?]
 
 Gated by the exercise setting capability. Enabled on families 13, 17, 26, 32, 33. Family 32 uses this feature instead of the user profile feature 0x45. [DEC]
 
@@ -452,14 +442,14 @@ Gated by the tide data capability. Enabled on family 22 model GBX-100 only. [DEC
 
 Direction: read, write. Carries the sensor setting. Five byte payload. Byte 4 holds the home time and world time sensor enable flags, bit 0 home time, bit 1 world time. [DEC]
 
-Gated by the sensor read and write capability. Enabled on families 14, 17, 22, 26, 28, 31, 36. [DEC]
+The app’s sensor-access flag is enabled on GPR-B1000, GMC-B100, GBD-H1000, PRT-B70, GBA-900, GWG-B1000 and DW-GH5600. [DEC] The GBD-200 capture also shows feature 0x2F traffic. [HW: GBD-200]
 ## Watch feature classes 0x30 to 0x3F
 
 ### 0x30 REMINDER_NAME
 
 Direction: read, write. Carries a reminder name selected by a unit byte sent after the feature ID. Layout not determined in the decompiled artifacts. [?]
 
-Gated by the reminder setting capability. Enabled on family 15 and on family 27 models ECB-S100, ECB-2000, ECB-2300 and PRJ-B001. [DEC]
+The app enables its reminder setting on family 15 and most of family 27. It disables the setting on ECB-S100, ECB-2000, ECB-2300 and PRJ-B001. [DEC]
 
 ### 0x31 SETTING_FOR_REMINDER
 
@@ -612,7 +602,7 @@ Gated by the user profile capability. Enabled on families 22, 28, 36. Not enable
 
 Direction: read, write. Carries a marking navi point. Written in seventeen byte units selected by a unit byte. Layout not determined in the decompiled artifacts. [?]
 
-Gated by the marking navi point capability. Enabled on family 22 and family 36 models. [DEC]
+The app enables the marking-navigation-point flag on GBD-H1000, GSR-H1000, GBD-H2000, DW-H5600, GM-H5600, GPR-H1000, GBX-H5600 and DW-GH5600. [DEC]
 
 ### 0x47 SERVICE_DISCOVERY_MANAGER
 

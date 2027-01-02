@@ -1,34 +1,28 @@
 # QW5713 family protocol map
 
-Protocol family 31, connection handler QW5713Handler. Two watch models share one handler with one DEX-sequence split.
-
-Verification marks: [HW] verified on real hardware through community captures, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified. No community hardware captures cover this family. All statements rest on decompiled artifacts alone unless marked otherwise.
-
-Offset convention: message arrays carry the feature opcode at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
-
-Shared transport, feature catalogue and connection-kind reference live in ../docs/. This file covers only what the family handler adds on top of those shared layers.
-
 ## Scope
 
-Family index 31 groups two models under the handler QW5713Handler. The mode enum assigns both members the same family index, and the handler factory routes both to one implementation. [DEC]
+`QW5713Handler` handles 2 device entries at family index 31. [DEC]
 
-| Model | Advertised contain-name | Family index | Handler switch case | Marks |
-|---|---|---|---|---|
-| GWG_B1000 | GWG-B1000 | 31 | 123 | [DEC] |
-| PRW_B1000 | PRW-B1000 | 31 | 124 | [DEC] |
+The app enables All-Features access for every listed entry. [DEC]
 
-The advertised name carries the prefix "CASIO " before the contain-name, for example "CASIO GWG-B1000". [DEC] No hardware capture confirms the advertised name for either model. [?]
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `GWG_B1000` | `GWG-B1000` | 31 | 123 | [DEC] |
+| `PRW_B1000` | `PRW-B1000` | 31 | 124 | [DEC] |
 
 This handler runs the most complex second half of the four families in this set. It adds a mission-log read, an altitude transfer, a DEX block exchange, an altimeter correction and a mode-customise read on top of the shared sequence. [DEC]
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 All feature access tunnels through two characteristics on the primary service 26eb000d-b012-49a8-b1f8-394fb2032b0f. [DEC]
 
-| Characteristic | UUID | Direction | Role | Marks |
-|---|---|---|---|---|
-| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Read request, one opcode byte | [DEC] |
-| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | both directions | Feature writes and all feature notifications | [DEC] |
+| Characteristic | UUID | Operation | Role | Evidence |
+| --- | --- | --- | --- | --- |
+| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | GATT write without response | Read request, one opcode byte | [DEC] |
+| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | Feature writes and all feature notifications | [DEC] |
 | DRSP | 26eb0023-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer control | [DEC] |
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC] |
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel | [DEC] |
@@ -37,26 +31,26 @@ The tunnelling rules, error format, timeouts and CCC descriptor usage match the 
 
 ## Feature and opcode table
 
-Dir uses R for read, W for write and N for notify.
+Operation uses R for read, W for write and N for notify.
 
 ### Time and settings
 
-| ID | Name | Dir | Notes | Marks |
-|---|---|---|---|---|
-| 0x09 | CURRENT_TIME | W | | [DEC] |
-| 0x11 | BLE_SETTINGS | R/W | | [DEC] |
-| 0x13 | BASIC | R/W | | [DEC] |
-| 0x15 | ALM_1 | R/W | | [DEC] |
-| 0x16 | ALM_2 | R/W | | [DEC] |
-| 0x18 | TMR | R/W | | [DEC] |
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
+| 0x09 | CURRENT_TIME | W | See payload layouts | [DEC] |
+| 0x11 | BLE_SETTINGS | R/W | See payload layouts | [DEC] |
+| 0x13 | BASIC | R/W | See payload layouts | [DEC] |
+| 0x15 | ALM_1 | R/W | See payload layouts | [DEC] |
+| 0x16 | ALM_2 | R/W | See payload layouts | [DEC] |
+| 0x18 | TMR | R/W | See payload layouts | [DEC] |
 | 0x59 | SETTING_FOR_MODE_CUSTOMIZE_3 | R/W | Third mode customise setting. Read on kinds 0, 1 and 5 after the DEX sequence. Layout not recovered | [DEC][?] |
 
 ### World time and DST
 
-| ID | Name | Dir | Notes | Marks |
-|---|---|---|---|---|
-| 0x1D | DST_WATCH_STATE | R/W | | [DEC] |
-| 0x1E | DST_SETTING | R/W | | [DEC] |
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
+| 0x1D | DST_WATCH_STATE | R/W | See payload layouts | [DEC] |
+| 0x1E | DST_SETTING | R/W | See payload layouts | [DEC] |
 | 0x1F | CITY_NAME | R/W | Enabled in this family. Read takes a unit byte after the feature ID. Byte layout not recovered | [DEC][?] |
 | 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | Enabled in this family with the high-accuracy variant. Read takes a unit byte after the feature ID. Byte layout not recovered | [DEC][?] |
 
@@ -66,22 +60,22 @@ The WT5City flag is disabled for this family, so the DST state write uses the de
 
 ### Sensor and mission features
 
-| ID | Name | Dir | Notes | Marks |
-|---|---|---|---|---|
-| 0x2F | SETTING_FOR_SENSOR | R/W | | [DEC] |
-| 0x36 | CORRECT_SENSOR | R/W/N | | [DEC] |
-| 0x37 | MISSION_LOG | R/W | | [DEC] |
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
+| 0x2F | SETTING_FOR_SENSOR | R/W | See payload layouts | [DEC] |
+| 0x36 | CORRECT_SENSOR | R/W/N | See payload layouts | [DEC] |
+| 0x37 | MISSION_LOG | R/W | See payload layouts | [DEC] |
 
 ### Identity and status
 
-| ID | Name | Dir | Notes | Marks |
-|---|---|---|---|---|
-| 0x10 | BLE_FEATURES | R | | [DEC] |
-| 0x20 | VERSION_INFO | R | | [DEC] |
-| 0x22 | APP_INFO | R/W | | [DEC] |
-| 0x23 | WATCH_NAME | R/W | | [DEC] |
-| 0x26 | MODULE_ID | R | | [DEC] |
-| 0x28 | WATCH_COND | R/N | | [DEC] |
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
+| 0x10 | BLE_FEATURES | R | See payload layouts | [DEC] |
+| 0x20 | VERSION_INFO | R | See payload layouts | [DEC] |
+| 0x22 | APP_INFO | R/W | See payload layouts | [DEC] |
+| 0x23 | WATCH_NAME | R/W | See payload layouts | [DEC] |
+| 0x26 | MODULE_ID | R | See payload layouts | [DEC] |
+| 0x28 | WATCH_COND | R/N | See payload layouts | [DEC] |
 
 ### Features this family does not use
 
@@ -129,8 +123,8 @@ Kind 128 skips the name write and enters the AirData update directly. [DEC]
 
 The connection kind arrives in BLE_FEATURES payload byte 7 on every connection. It selects the session shape before any other step. [DEC]
 
-| Kind | Name | Trigger | Family 31 handling | Marks |
-|---|---|---|---|---|
+| Kind | Name | Trigger | Family 31 handling | Evidence |
+| --- | --- | --- | --- | --- |
 | 0 | Pairing | first connect | full sequence with DEX and mode customise 3 | [DEC] |
 | 1 | Reconnect | phone-initiated reconnect | full sequence with DEX and mode customise 3 | [DEC] |
 | 2 | Find me | watch button | finish at once with find-me success | [DEC] |
@@ -148,8 +142,8 @@ Kind 8 is the mission-log kind. The shared dispatch routes it to a mission-log v
 
 ### Branch behaviour by connection kind
 
-| Kind | Meaning | New connect | Second half entry | Session end | Marks |
-|---|---|---|---|---|---|
+| Kind | Meaning | New connect | Second-half entry | Session end | Evidence |
+| --- | --- | --- | --- | --- | --- |
 | 0 | Pairing | accepted | BLE_SETTINGS read and write | 1000 ms wait | [DEC] |
 | 1 | Reconnect | accepted | BLE_SETTINGS read and write | 1000 ms wait | [DEC] |
 | 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
@@ -162,6 +156,33 @@ Kind 8 is the mission-log kind. The shared dispatch routes it to a mission-log v
 | 128 | Reconnect after BLE update | rejected | AirData write directly | 1000 ms wait | [DEC] |
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Enabled | [DEC] |
+| `isUseOver2AlmSetting` | Enabled | [DEC] |
+| `isEnableTmrSetting` | Enabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Enabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 The per-model capability flags in the decompiled artifacts evaluate against the family index or against single model constants. Every flag in this family evaluates identically for both models except the DEX-sequence skip flag. [DEC]
 
@@ -331,8 +352,8 @@ Bulk data moves through the DRSP control characteristic and the CONVOY data char
 
 ### Categories this family uses
 
-| Category | Data | Finish behaviour | Marks |
-|---|---|---|---|
+| Category | Data | Finish behaviour | Evidence |
+| --- | --- | --- | --- |
 | 0x05 | Usage statistics, version 14 layout, 476 bytes | reset-pending connections commit, kinds 0 and 1 abort with force, kind 3 aborts without force | [DEC] |
 | 0x19 | Altitude data | requested on kind 4 through the altitude transfer call | [DEC] |
 
@@ -361,7 +382,11 @@ The DEX-sequence skip flag compares the PRW_B1000 model constant directly. The G
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
+
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 ### [DEC] from decompiled artifacts
 
@@ -379,10 +404,6 @@ The DEX-sequence skip flag compares the PRW_B1000 model constant directly. The G
 - Usage-statistics transfer category, version and size
 - AirData server model numbers for DST data and watch software
 - DEX-sequence skip for PRW-B1000
-
-### [HW] from hardware captures
-
-No community hardware captures cover the GWG-B1000 or PRW-B1000. The community projects listed in ../docs/sources.md cover the F-B100W (family 32) and GBD-200 (family 22) only. [?]
 
 ### [?] open questions
 

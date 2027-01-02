@@ -2,48 +2,56 @@
 
 ## Scope
 
-Family index 5, connection handler CasioEqb500Handler, handler switch case 6. One model: EQB-500. An alternate connect path uses CasioEqb500FindMeHandler when the connect type is find me. The family uses direct GATT characteristic access and does not use the all-features tunnel.
+`CasioEqb500Handler` handles 1 device entry at family index 5. [DEC]
 
-| Model enum | Advertised contain-name | Family index | Handler switch case | Handler |
-|---|---|---|---|---|
-| CASIO_EQB_500 | EQB-500 | 5 | 6 | CasioEqb500Handler |
+The app’s All-Features flag is disabled for these entries. [DEC]
 
-The advertised name carries the prefix "CASIO " before the contain-name, giving "CASIO EQB-500". [DEC]
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `CASIO_EQB_500` | `EQB-500` | 5 | 6 | [DEC] |
+
+The factory selects this handler for `ConnectType.NORMAL` and `CasioEqb500FindMeHandler` for other connect types. [DEC]
+
+An alternate connect path uses CasioEqb500FindMeHandler when the connect type is find me.
+
+The family uses direct GATT characteristic access and does not use the all-features tunnel.
 
 The handler factory routes switch case 6 by connect type. Connect type NORMAL selects CasioEqb500Handler. Any other connect type selects CasioEqb500FindMeHandler. [DEC] The only other connect type in the decompiled enum is FINDME. [DEC]
 
 This family does not use the all-features tunnel. The capability flag isUseAllFeatures() evaluates false because the model index 5 is below the threshold of 9. [DEC] Every feature access is a direct GATT read or write on the characteristic that carries the value.
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 The normal handler declares two primary services. The configuration fails if either is missing. [DEC]
 
 | Service | UUID | Handler |
-|---|---|---|
+| --- | --- | --- |
 | Casio current time | 26eb0002-b012-49a8-b1f8-394fb2032b0f | CasioEqb500Handler |
 | Casio virtual server | 26eb0007-b012-49a8-b1f8-394fb2032b0f | CasioEqb500Handler |
 | Casio immediate alert | 26eb0005-b012-49a8-b1f8-394fb2032b0f | CasioEqb500FindMeHandler |
 
 Characteristics accessed during the normal configuration session: [DEC]
 
-| Characteristic | Service | UUID | Direction |
-|---|---|---|---|
+| Characteristic | Service | UUID | Operation |
+| --- | --- | --- | --- |
 | Setting for BLE | Casio watch features | 26eb000f-b012-49a8-b1f8-394fb2032b0f | read, write, indicate (CCC write) |
-| Setting for basic | Casio watch features | 26eb0011-b012-49a8-b1f8-394fb2032b0f | read, write |
-| Alert level | Link loss (standard) | 00002a06-0000-1000-8000-00805f9b34fb | write |
-| Alert level | Immediate alert (standard) | 00002a06-0000-1000-8000-00805f9b34fb | write |
+| Setting for basic | Casio watch features | 26eb0011-b012-49a8-b1f8-394fb2032b0f | R/W |
+| Alert level | Link loss (standard) | 00002a06-0000-1000-8000-00805f9b34fb | W |
+| Alert level | Immediate alert (standard) | 00002a06-0000-1000-8000-00805f9b34fb | W |
 | Alert request notification (A_NOT_W_REQ_NOT) | Casio virtual server | 26eb0009-b012-49a8-b1f8-394fb2032b0f | notify (CCC write) |
 | Alert command setting notification (A_NOT_COM_SET_NOT) | Casio virtual server | 26eb000a-b012-49a8-b1f8-394fb2032b0f | notify (CCC write) |
-| Current time | Casio current time | 00002a2b-0000-1000-8000-00805f9b34fb | write |
-| Local time information | Casio current time | 00002a0f-0000-1000-8000-00805f9b34fb | write |
-| Virtual server feature | Casio virtual server | 26eb0008-b012-49a8-b1f8-394fb2032b0f | write |
+| Current time | Casio current time | 00002a2b-0000-1000-8000-00805f9b34fb | W |
+| Local time information | Casio current time | 00002a0f-0000-1000-8000-00805f9b34fb | W |
+| Virtual server feature | Casio virtual server | 26eb0008-b012-49a8-b1f8-394fb2032b0f | W |
 
 The watch features service 26eb000d-b012-49a8-b1f8-394fb2032b0f and the standard link loss and immediate alert services are accessed but are not in the primary service list. Their absence does not fail the configuration. The corresponding operation is skipped and the state machine advances. [DEC]
 
 Characteristics accessed during the find-me session: [DEC]
 
-| Characteristic | Service | UUID | Direction |
-|---|---|---|---|
+| Characteristic | Service | UUID | Operation |
+| --- | --- | --- | --- |
 | Alert level | Casio immediate alert | 00002a06-0000-1000-8000-00805f9b34fb | notify (CCC write) |
 | Alert command setting notification (A_NOT_COM_SET_NOT) | Casio virtual server | 26eb000a-b012-49a8-b1f8-394fb2032b0f | notify (CCC write) |
 
@@ -117,6 +125,33 @@ The connection kind byte in the BLE features characteristic is not read during a
 
 ## Capability matrix
 
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Disabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 1 | [DEC] |
+| `isEnableAlmSetting` | Enabled | [DEC] |
+| `isUseOver2AlmSetting` | Disabled | [DEC] |
+| `isEnableTmrSetting` | Disabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Disabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
+
 Flags that evaluate true for this model: [DEC]
 
 | Flag | Effect |
@@ -187,7 +222,7 @@ Flag values: [DEC]
 The Setting for BLE characteristic uses the legacy layout because isUseAllFeatures() is false. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 to 2 | 3 | Alert bitfields for notification categories |
 | 3 | 1 | Vibration pattern and alarm sound |
 | 4 | 1 | Flags including the disable-MTU-request bit 0x08 |
@@ -211,7 +246,7 @@ The write path also computes a non-conflicting auto reconnect schedule across al
 The Setting for basic characteristic carries the watch preferences and the second city block. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | Bitflags: 0x01 24-hour display, 0x02 operation sound, 0x04 auto light, 0x10 power saving, 0x20 beep, 0x40 vibration |
 | 1 | 1 | Light duration in seconds, 3 or 6 |
 | 3 | 1 | Date order |
@@ -227,7 +262,7 @@ The checkAndUpdateCwfsSBasic function looks up the second city code in the bundl
 The current time characteristic carries a ten-byte value. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 to 1 | 2 | Year, little-endian |
 | 2 | 1 | Month, 1 to 12 |
 | 3 | 1 | Day of month, 1 to 31 |
@@ -254,9 +289,11 @@ The EQB-500 is the only model at family index 5. The alternate connect path thro
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community hardware captures exist for this model. Every statement in this document carries [DEC] or [?] only.
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 | Claim | Mark |
 |---|---|

@@ -2,38 +2,42 @@
 
 ## Scope
 
-Protocol family indices 15 and 16, connection handler QW3459_5536Handler. Fifteen watch models share one handler across two family indices.
+`QW3459_5536Handler` handles 15 device entries at family indices 15 and 16. [DEC]
+
+The app enables All-Features access for every listed entry. [DEC]
+
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `GMW_B5000` | `GMW-B5000` | 15 | 42 | [DEC] |
+| `GW_B5600` | `GW-B5600` | 15 | 43 | [DEC] |
+| `MRG_B5000` | `MRG-B5000` | 15 | 44 | [DEC] |
+| `GMW_B5000_SHARP` | `GMW-B5000#` | 15 | 45 | [DEC] |
+| `GW_B5600_SHARP` | `GW-B5600#` | 15 | 46 | [DEC] |
+| `MRG_B5000_SHARP` | `MRG-B5000#` | 15 | 47 | [DEC] |
+| `TRN_50` | `TRN-50` | 15 | 48 | [DEC] |
+| `GCW_B5000` | `GCW-B5000` | 15 | 49 | [DEC] |
+| `PRJ_BW002` | `PRJ-BW002` | 15 | 56 | [DEC] |
+| `GR_B100` | `GR-B100` | 16 | 50 | [DEC] |
+| `ECB_800` | `ECB-800` | 16 | 51 | [DEC] |
+| `ECB_900` | `ECB-900` | 16 | 52 | [DEC] |
+| `ECB_950` | `ECB-950` | 16 | 53 | [DEC] |
+| `GST_B200` | `GST-B200` | 16 | 54 | [DEC] |
+| `GST_B300` | `GST-B300` | 16 | 55 | [DEC] |
 
 Two family indices group fifteen models under the handler QW3459_5536Handler. The model enum assigns family index 15 to nine models and family index 16 to six models, and the handler factory routes all fifteen to one implementation. [DEC]
 
-| Model | Advertised contain-name | Family index | Handler switch case | Watch-soft model number | Marks |
-|---|---|---|---|---|---|
-| GMW_B5000 | GMW-B5000 | 15 | 42 | 3459 | [DEC] |
-| GW_B5600 | GW-B5600 | 15 | 43 | 3461 | [DEC] |
-| MRG_B5000 | MRG-B5000 | 15 | 44 | 3461 | [DEC] |
-| GMW_B5000_SHARP | GMW-B5000# | 15 | 45 | 3539 | [DEC] |
-| GW_B5600_SHARP | GW-B5600# | 15 | 46 | 3539 | [DEC] |
-| MRG_B5000_SHARP | MRG-B5000# | 15 | 47 | 3539 | [DEC] |
-| TRN_50 | TRN-50 | 15 | 48 | 3539 | [DEC] |
-| GCW_B5000 | GCW-B5000 | 15 | 49 | 3539 | [DEC] |
-| PRJ_BW002 | PRJ-BW002 | 15 | 56 | 3539 | [DEC] |
-| GR_B100 | GR-B100 | 16 | 50 | 5536 | [DEC] |
-| ECB_800 | ECB-800 | 16 | 51 | 5537 | [DEC] |
-| ECB_900 | ECB-900 | 16 | 52 | 5582 | [DEC] |
-| ECB_950 | ECB-950 | 16 | 53 | 5582 | [DEC] |
-| GST_B200 | GST-B200 | 16 | 54 | 5582 | [DEC] |
-| GST_B300 | GST-B300 | 16 | 55 | 5582 | [DEC] |
-
 The handler name combines two watch-soft model numbers, 3459 for family 15 and 5536 for GR-B100. [DEC] The advertised name carries the prefix "CASIO " before the contain-name. [DEC] The watch-soft model number selects the firmware package during updates and splits the family into six groups. [DEC]
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 All feature access tunnels through two characteristics on the primary service 26eb000d-b012-49a8-b1f8-394fb2032b0f. [DEC]
 
-| Characteristic | UUID | Direction | Role | Marks |
-|---|---|---|---|---|
-| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | phone to watch, write without response | Read request, opcode byte plus optional unit byte | [DEC] |
-| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | both directions | Feature writes and all feature notifications | [DEC] |
+| Characteristic | UUID | Operation | Role | Evidence |
+| --- | --- | --- | --- | --- |
+| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | GATT write without response | Read request, opcode byte plus optional unit byte | [DEC] |
+| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | Feature writes and all feature notifications | [DEC] |
 | DRSP | 26eb0023-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer control | [DEC] |
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC] |
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel, unused in this family | [DEC] |
@@ -42,12 +46,12 @@ A read writes the opcode to ALL_REQ with write type no-response, and the answer 
 
 ## Feature and opcode table
 
-Payload offsets exclude the opcode byte. Dir uses R for read, W for write and N for notify. No layout in this family has hardware verification. [DEC][?]
+Payload offsets exclude the opcode byte. Operation uses R for read, W for write and N for notify. No layout in this family has hardware verification. [DEC][?]
 
 ### Time and settings
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (1 = manual, 4 and 8 exist as constants) | [DEC] |
 | 0x11 | BLE_SETTINGS | R/W | Alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, slave latency u16le at 7, termination at 9 (0 = terminate, 3 = terminate and advertise again), availability at 10, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
 | 0x13 | BASIC | R/W | 11 bytes: flags at 0 (0x01 = 24-hour display, 0x02 = operation sound, 0x04 = auto light, 0x10 = power saving, 0x20 = beep, 0x40 = vibration), light duration at 1 (3 or 6 seconds), second city code u16le at 7, second city DST offset at 9 (0 = standard, 4 = daylight), second city time zone at 10. Mandatory length 2 bytes | [DEC] |
@@ -59,8 +63,8 @@ Payload offsets exclude the opcode byte. Dir uses R for read, W for write and N 
 
 ### World time and DST
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x1D | DST_WATCH_STATE | R/W | 14 bytes per block: watch number slot A at 0, slot B at 1, DST state A at 2, DST state B at 3, city numbers u16le at 4 and 6, further slots at 8, 10 and 12 (0xFFFF marks an empty slot). State bits: 0x01 = DST on, 0x02 = automatic, 0x04 = automatic replace variant. Family 16 reads one block (home plus one world city). Family 15 reads three blocks (home plus five world cities, watch numbers 0 to 5) | [DEC] |
 | 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 to 5 = world cities), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5. Family 16 reads two slots, family 15 reads six | [DEC] |
 | 0x1F | CITY_NAME | R/W | 19 bytes: unit at 0, UTF-8 name bytes at 1 to 18, zero-padded. Read takes a unit option byte | [DEC] |
@@ -68,8 +72,8 @@ Payload offsets exclude the opcode byte. Dir uses R for read, W for write and N 
 
 ### Identity and status
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x10 | BLE_FEATURES | R | Byte 7 holds the connection kind. Bytes 0 to 6 carry no parsed meaning in the reviewed artifacts | [DEC][?] |
 | 0x20 | VERSION_INFO | R | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
 | 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier and OS byte | [DEC] |
@@ -129,8 +133,8 @@ Both paths converge on one task, and the connection kind selects the entry point
 
 The connection kind arrives in BLE_FEATURES payload byte 7 on every connection. It selects the session shape before any other step. [DEC]
 
-| Kind | Name | Trigger | Family handling | Marks |
-|---|---|---|---|---|
+| Kind | Name | Trigger | Family handling | Evidence |
+| --- | --- | --- | --- | --- |
 | 0 | Pairing | first connect | full sequence without bond flow | [DEC] |
 | 1 | Reconnect | phone-initiated reconnect | full sequence | [DEC] |
 | 2 | Find me | watch button | finish at once with find-me success, the phone-side alert runs outside the configuration handler | [DEC][?] |
@@ -145,8 +149,8 @@ The automatic-time schedule runs 4 times per day from the base time stored in BL
 
 ### Branch behaviour by connection kind
 
-| Kind | Meaning | New connect | Second half entry | Session end | Marks |
-|---|---|---|---|---|---|
+| Kind | Meaning | New connect | Second-half entry | Session end | Evidence |
+| --- | --- | --- | --- | --- | --- |
 | 0 | Pairing | accepted | BLE_SETTINGS read and write | 1000 ms wait | [DEC] |
 | 1 | Reconnect | accepted | BLE_SETTINGS read and write | 1000 ms wait | [DEC] |
 | 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
@@ -161,7 +165,32 @@ Kinds 6, 7, 8, 11 and 17 select dedicated tasks for stopwatch, location-indicato
 
 ## Capability matrix
 
-The per-model capability flags in the decompiled artifacts evaluate against the family index. Flags that compare the family index apply to every model with that index. Flags that compare one model constant apply to that model only. All values below come from evaluating every flag method against all fifteen models. [DEC]
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Disabled for `GR-B100`, `ECB-800`, `ECB-900`, `ECB-950`, `GST-B200`, `GST-B300`. Enabled for the other entries | [DEC] |
+| `isUseOver2AlmSetting` | Disabled for `GR-B100`, `ECB-800`, `ECB-900`, `ECB-950`, `GST-B200`, `GST-B300`. Enabled for the other entries | [DEC] |
+| `isEnableTmrSetting` | Enabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled for `GR-B100`, `ECB-800`, `ECB-900`, `ECB-950`, `GST-B200`, `GST-B300`. Enabled for the other entries | [DEC] |
+| `isUseReadAndWriteCityName` | Enabled | [DEC] |
+| `isUseWT5City` | Disabled for `GR-B100`, `ECB-800`, `ECB-900`, `ECB-950`, `GST-B200`, `GST-B300`. Enabled for the other entries | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 ### Enabled flags, all fifteen models
 
@@ -251,7 +280,7 @@ Two disabled flags deserve attention. isSmpPairing is false, so first connect ru
 | getCityListHistorySize | 6 cities | [DEC] |
 | getGoogleAnalyticsDataType | usage-statistics version 5, DRSP category 0x05, 171 bytes. MRG_B5000 and MRG_B5000_SHARP use the variant with watch status data | [DEC] |
 | getDstIdModelNumForAirDataServer | "5501" | [DEC] |
-| getWatchSoftModelNumForAirDataServer | per model, see the scope table | [DEC] |
+| getWatchSoftModelNumForAirDataServer | See Differences between models | [DEC] |
 | getBleFirmFolderNameIdForAirDataServer | "00-00" (no BLE firmware package) | [DEC] |
 | getTzLibDstIdConvertAddress | timezone library address variant QW5501 | [DEC] |
 | getServiceSize | -1 (no extended service size) | [DEC] |
@@ -271,7 +300,7 @@ Bulk data moves through the DRSP control characteristic and the CONVOY data char
 DRSP request packet, phone to watch, 5 bytes. [DEC]
 
 | Field | Offset | Size | Meaning |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Command | 0 | 1 | 0 = start, 2 = restart transaction, 3 = abort, 4 = end, 5 = request same data, 6 = restart sector, 7 = sector end confirmation, 8 = sector fail confirmation, 9 = all data confirmation |
 | Category | 1 | 1 | Transfer category, see the table below |
 | Length | 2 | 3 | Length little-endian 24-bit |
@@ -280,8 +309,8 @@ A 7-byte variant appends a unit little-endian 16-bit at offsets 5 and 6, and a 9
 
 ### Categories this family uses
 
-| Category | Data | Finish behaviour | Marks |
-|---|---|---|---|
+| Category | Data | Finish behaviour | Evidence |
+| --- | --- | --- | --- |
 | 0x05 | Usage statistics, 171-byte fixed payload | normal completion writes command 4. Timeout writes command 3 or 4 per the requested type | [DEC] |
 | 0x02 | DST data write during AirData updates | sector-based write with per-block CRC | [DEC][?] |
 | 0x0C and 0x0D | Read and write watch setting | kind 5 returns settings through feature writes, not DRSP, in the reviewed path | [DEC][?] |
@@ -299,16 +328,27 @@ No bond flow runs for this family. The SMP pairing flag is false and the no-pair
 ## Differences between models
 
 1. The handler name combines two watch-soft model numbers, 3459 and 5536, because one handler covers two family indices. [DEC]
-2. The watch-soft model number splits family 15 three ways: 3459 for GMW-B5000, 3461 for GW-B5600 and MRG-B5000, 3539 for the six remaining models. [DEC]
+2. The AirData watch software number varies by model. The Android app selects these numbers. [DEC]
+
+   | AirData number | Model entries |
+   | --- | --- |
+   | 3459 | GMW-B5000 |
+   | 3461 | GW-B5600, MRG-B5000 |
+   | 3539 | GMW-B5000#, GW-B5600#, MRG-B5000#, TRN-50, GCW-B5000, PRJ-BW002 |
+   | 5536 | GR-B100 |
+   | 5537 | ECB-800 |
+   | 5582 | ECB-900, ECB-950, GST-B200, GST-B300 |
 3. Family 15 and family 16 differ in world-time depth. Family 15 syncs six city slots with location and radio values, family 16 syncs two slots without them. [DEC]
 4. Only MRG-B5000 requests a serial number, and the serial comes from a remote service rather than from the watch over BLE. [DEC][?]
 5. MRG-B5000 and MRG-B5000_SHARP select an analytics layout variant with watch status data and can upload the payload to a remote server in supported regions. [DEC]
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] from decompiled Casio software artifacts, [?] inferred or unverified. No community hardware captures exist for any model in this family, so no [HW] marks appear. Every payload layout needs verification on real hardware. [?]
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 ### Quirks
 

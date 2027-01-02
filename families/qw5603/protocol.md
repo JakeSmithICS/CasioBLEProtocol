@@ -1,54 +1,61 @@
 # QW5603 family protocol map
 
-Marks: [HW] community hardware captures, [DEC] decompiled Casio software artifacts, [?] inferred or unverified. Hardware marks name the captured family when evidence comes from sibling models.
-
 ## Scope
 
-Eight models share one handler, QW5603Handler, across family indices 19 and 21 [DEC].
+`QW5603Handler` handles 8 device entries at family indices 19 and 21. [DEC]
 
-| Family index | Contain name | Model key | Switch case |
-|---|---|---|---|
-| 19 | OCW-S5000 | OCW_S5000 | 64 |
-| 19 | OCW-B1200 | OCW_B1200 | 65 |
-| 19 | OCW-S6000 | OCW_S6000 | 66 |
-| 19 | OCW-T5000 | OCW_T5000 | 67 |
-| 19 | OCW-S7000 | OCW_S7000 | 68 |
-| 21 | OCW-B1300 | OCW_B1300 | 73 |
-| 21 | OCW-B1400 | OCW_B1400 | 74 |
-| 21 | OCW-S400 | OCW_S400 | 75 |
+The app enables All-Features access for every listed entry. [DEC]
 
-Handler selection maps switch cases 64 to 68 and 73 to 75 to this handler [DEC]. All eight models use the All Features transport, so every feature read and write tunnels through two shared characteristics [DEC].
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `OCW_S5000` | `OCW-S5000` | 19 | 64 | [DEC] |
+| `OCW_B1200` | `OCW-B1200` | 19 | 65 | [DEC] |
+| `OCW_S6000` | `OCW-S6000` | 19 | 66 | [DEC] |
+| `OCW_T5000` | `OCW-T5000` | 19 | 67 | [DEC] |
+| `OCW_S7000` | `OCW-S7000` | 19 | 68 | [DEC] |
+| `OCW_B1300` | `OCW-B1300` | 21 | 73 | [DEC] |
+| `OCW_B1400` | `OCW-B1400` | 21 | 74 | [DEC] |
+| `OCW_S400` | `OCW-S400` | 21 | 75 | [DEC] |
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
-The handshake runs over the All Features tunnel on service 26eb000d-b012-49a8-b1f8-394fb2032b0f [DEC][HW: families 22, 32].
+The handshake runs over the All Features tunnel on service 26eb000d-b012-49a8-b1f8-394fb2032b0f [DEC][HW: GBD-200][HW: F-B100W].
 
-Transport rules [DEC][HW: families 22, 32]:
+| Characteristic | UUID | Operation | Role | Evidence |
+| --- | --- | --- | --- | --- |
+| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | GATT write without response | Request a feature | [DEC] |
+| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | Feature values | [DEC] |
+| DRSP | 26eb0023-b012-49a8-b1f8-394fb2032b0f | GATT write and notification | Bulk control | [DEC] |
+| CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | GATT write and notification | Bulk data | [DEC] |
+
+Transport rules [DEC][HW: GBD-200][HW: F-B100W]:
 
 - Read: write the feature ID plus an optional unit byte to characteristic 26eb002c without response. The answer arrives as a notification on 26eb002d with the feature ID as first byte.
 - Write: write the feature ID followed by the payload to 26eb002d with response. At most 20 bytes total.
 - Error: a notification with first byte 0xFF carries the status in the second byte.
 - Requests run on a single queue with a 10 s timeout each.
 
-Bulk transfers use characteristic 26eb0023 (DRSP) for control and 26eb0024 (CONVOY) for data [DEC][HW: families 22, 32].
+Bulk transfers use characteristic 26eb0023 (DRSP) for control and 26eb0024 (CONVOY) for data [DEC][HW: GBD-200][HW: F-B100W].
 
 ## Feature and opcode table
 
 Eleven feature IDs carry the connect sequence, plus two bulk-transfer characteristics [DEC]. Payload offsets exclude the feature ID byte.
 
-| ID | Name | Direction | Layout |
-|---|---|---|---|
-| 0x09 | CURRENT_TIME | Write | 10 bytes: year LE16 at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, day of week at 7 (Monday 1 to Sunday 7), fractions at 8 (milliseconds times 256 divided by 1000), reason at 9 (1 manual, 4 time zone change, 8 DST) [DEC]. Same layout captured on family 32 [HW: family 32]. Family 22 captures encode day of week as Sunday 0 to Saturday 6 [HW: family 22][?] |
-| 0x10 | BLE_FEATURES | Read | Byte 7 connection kind, bytes 0 to 6 opaque [DEC]. Family 32 captures read bytes 0 to 6 as MAC bytes [HW: family 32][?] |
-| 0x11 | SETTING_FOR_BLE | Read, write | Bitfield layout in the payload layouts section [DEC] |
-| 0x20 | VERSION_INFORMATION | Read | Read during the AirData check [DEC]. Byte meanings exist only for family 32 [HW: family 32][?] |
-| 0x22 | APP_INFORMATION | Read, write | 11 bytes: identifier at 0 to 9, OS byte at 10 (2 = Android). A read must match the persisted identifier [DEC][HW: family 22] |
-| 0x23 | WATCH_NAME | Read, write | UTF-8, zero padded, 19 bytes maximum on All Features models [DEC][HW: family 32] |
-| 0x26 | MODULE_ID | Read | Payload interpreted as a hex string [DEC]. Expected values unverified [?] |
-| 0x28 | WATCH_COND | Read, notify | Byte 0 battery raw, 1 temperature signed, 2 flash status bits, 3 ephemeris request, 4 to 5 MTU LE16, 6 log data status, 7 modified flags, 8 lifelog status [DEC]. Battery and temperature confirmed on family 32 [HW: family 32] |
-| 0x1D | DST_WATCH_STATE | Read, write | 14 bytes: watch numbers at 0 and 1, DST state at 2 (bit 0 DST on, bit 1 auto), home city LE16 at 4, world city LE16 at 6, slots at 8, 10 and 12 set to 0xFFFF [DEC]. Similar layout captured on family 32 [HW: family 32] |
-| 0x1E | DST_SETTING | Read, write | Read twice for two slots, then written back, possibly adjusted [DEC]. Slot layout from family 32: unit, city LE16, UTC offset divided by 15, DST offset divided by 15, rule ID [HW: family 32][?] |
-| 0x24 | LOCATION_AND_RADIO_INFORMATION | Read, write | Read with unit option bytes 0 and 1 before the DST write, written back after [DEC]. Payload layout not recovered [?] |
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
+| 0x09 | CURRENT_TIME | W | 10 bytes: year LE16 at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, day of week at 7 (Monday 1 to Sunday 7), fractions at 8 (milliseconds times 256 divided by 1000), reason at 9 (1 manual, 4 time zone change, 8 DST) [DEC]. Same layout captured on family 32 [HW: F-B100W]. Family 22 captures encode day of week as Sunday 0 to Saturday 6 [HW: GBD-200][?] | [DEC] |
+| 0x10 | BLE_FEATURES | R | Byte 7 connection kind, bytes 0 to 6 opaque [DEC]. The F-B100W implementation decodes payload bytes 0 to 5 as a MAC address [HW: F-B100W] | [DEC] |
+| 0x11 | SETTING_FOR_BLE | R/W | Bitfield layout in the payload layouts section [DEC] | [DEC] |
+| 0x20 | VERSION_INFORMATION | R | Read during the AirData check [DEC]. See the shared VERSION_INFO entry for app fields. Wire coverage on these models remains open [?] | [DEC] |
+| 0x22 | APP_INFORMATION | R/W | 11 bytes: identifier at 0 to 9, OS byte at 10 (2 = Android). A read must match the persisted identifier [DEC][HW: GBD-200] | [DEC] |
+| 0x23 | WATCH_NAME | R/W | UTF-8, zero padded, 19 bytes maximum on All Features models [DEC][HW: F-B100W] | [DEC] |
+| 0x26 | MODULE_ID | R | Payload interpreted as a hex string [DEC]. Expected values unverified [?] | [DEC] |
+| 0x28 | WATCH_COND | R/N | Byte 0 battery raw, 1 temperature signed, 2 flash status bits, 3 ephemeris request, 4 to 5 MTU LE16, 6 log data status, 7 modified flags, 8 lifelog status [DEC]. Battery and temperature confirmed on family 32 [HW: F-B100W] | [DEC] |
+| 0x1D | DST_WATCH_STATE | R/W | 14 bytes: watch numbers at 0 and 1, DST state at 2 (bit 0 DST on, bit 1 auto), home city LE16 at 4, world city LE16 at 6, slots at 8, 10 and 12 set to 0xFFFF [DEC]. Similar layout captured on family 32 [HW: F-B100W] | [DEC] |
+| 0x1E | DST_SETTING | R/W | Read twice for two slots, then written back, possibly adjusted [DEC]. Slot layout from family 32: unit, city LE16, UTC offset divided by 15, DST offset divided by 15, rule ID [HW: F-B100W][?] | [DEC] |
+| 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | Read with unit option bytes 0 and 1 before the DST write, written back after [DEC]. Payload layout not recovered [?] | [DEC] |
 
 ## Connect sequence
 
@@ -56,13 +63,13 @@ New connect, phone initiated [DEC]:
 
 1. Check that the watch features service exists during discovery.
 2. Wait 2000 ms when the wait-on-first-write flag is set.
-3. When wait-for-connection is enabled, read the TX power level (service 0x1804, characteristic 0x2A07) and retry after 3000 ms. Otherwise write CCC 01 00 to enable notifications on 26eb002d [HW: family 32].
+3. When wait-for-connection is enabled, read the TX power level (service 0x1804, characteristic 0x2A07) and retry after 3000 ms. Otherwise write CCC 01 00 to enable notifications on 26eb002d [DEC].
 4. Write CCC 01 00 on the multiple-all-features characteristic 26eb002f when the watch exposes it. The step is skipped when the characteristic is absent, and multiple mode stays disabled for this family either way [DEC][?].
 5. Read WATCH_NAME 0x23.
-6. Read BLE_FEATURES 0x10. Payload byte 7 holds the connection kind [HW: family 32].
+6. Read BLE_FEATURES 0x10. Payload byte 7 holds the connection kind [DEC].
 7. Gate the kind: a new connect accepts only kinds 0, 1, 9 and 10. Other kinds fail with a kind mismatch. A preference-gated multi-connection check can also reject the connection.
 8. Take the pairing branch: the SMP pairing flag is false for all eight models, so no system bond is created. The analytics reset flag is set and APP_INFO is written. Models with the flag true would create a system bond here instead.
-9. Write APP_INFO 0x22 with 11 bytes: a persisted random 10-byte identifier plus OS byte 0x02 [HW: family 22 stores and returns the last written value].
+9. Write APP_INFO 0x22 with 11 bytes: a persisted random 10-byte identifier plus OS byte 0x02 [DEC].
 10. Save the watch info and start the second half.
 
 Reconnect with a registered watch [DEC]:
@@ -105,10 +112,10 @@ Second half ordered steps [DEC]:
 
 ## Connection kinds
 
-The kind byte sits at payload byte 7 of BLE_FEATURES 0x10 and steers the whole session [DEC][HW: family 32].
+The kind byte sits at payload byte 7 of BLE_FEATURES 0x10 and steers the session [DEC][HW: F-B100W].
 
 | Kind | Meaning | New connect | Action in this family |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 0 | Pairing | accepted | Full sequence with setting rewrite, analytics commit [DEC] |
 | 1 | Reconnect | accepted | Full sequence, analytics abort [DEC] |
 | 2 | Find me | rejected | Finish at once with find-me success [DEC] |
@@ -129,6 +136,33 @@ Kinds 12, 13 and 14 exist as constants but have no branch in this handler. They 
 - Kinds 9 and 10 are accepted on new connect although this family is part-time link [DEC][?].
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Disabled | [DEC] |
+| `isUseOver2AlmSetting` | Disabled | [DEC] |
+| `isEnableTmrSetting` | Disabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Disabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled for `OCW-B1200`. Enabled for the other entries | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 Every capability flag was evaluated for family indices 19 and 21. Most flags are false for this family [DEC].
 
@@ -221,7 +255,7 @@ Family-index comparison shapes every flag. isEqualsModel(X) compares family indi
 SETTING_FOR_BLE 0x11 byte layout [DEC]:
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | Call alert bits 6 to 7, mail alert bits 2 to 3, others alert bits 0 to 1 |
 | 1 | 1 | Calendar alert bits 6 to 7 |
 | 2 | 1 | SNS alert bits 4 to 5 |
@@ -235,9 +269,9 @@ SETTING_FOR_BLE 0x11 byte layout [DEC]:
 | 12 | 1 | Auto-reconnect minute |
 | 13 | 1 | Connecting period |
 
-Alert values are 0 display only, 1 sound, 2 vibration, 3 both [DEC]. Offsets 11 to 13 match family 32 captures [HW: family 32].
+Alert values are 0 display only, 1 sound, 2 vibration, 3 both [DEC]. Offsets 11 to 13 match family 32 captures [HW: F-B100W].
 
-- Day-of-week encoding conflicts between sources. Decompiled code writes Monday 1 to Sunday 7, family 32 captures agree, and family 22 captures show Sunday 0 to Saturday 6 [DEC][HW: families 22, 32][?].
+- Day-of-week encoding conflicts between sources. Decompiled code writes Monday 1 to Sunday 7, family 32 captures agree, and family 22 captures show Sunday 0 to Saturday 6 [DEC][HW: GBD-200][HW: F-B100W][?].
 - The LOCATION_AND_RADIO_INFORMATION 0x24 payload layout is not recovered [?].
 
 ## Bulk transfers
@@ -251,7 +285,7 @@ Analytics receive flow [DEC]:
 3. Write command 0x04 with the same category and length to commit, or command 0x03 to abort. A 5 s timeout task writes 0x03 or 0x04 depending on the configured timeout type.
 4. A two-byte CONVOY payload of 0x03 0x00 cancels the transfer.
 
-The 5-byte DRSP packet format is confirmed by captures on sibling families [HW: families 22, 32]. This receive path applies no XOR encoding and no CRC [DEC].
+The 5-byte DRSP packet format is confirmed by captures on sibling families [HW: GBD-200][HW: F-B100W]. This receive path applies no XOR encoding and no CRC [DEC].
 
 AirData write path [DEC]:
 
@@ -262,10 +296,10 @@ AirData write path [DEC]:
 
 Kind 5 return-setting uses DRSP categories 12 (read watch setting) and 13 (write watch setting) with a one-hour rewrite limit [DEC].
 
-No lifelog, exercise or step-log receive runs on connect for this family. Every log-receive-on-connect flag is false [DEC]. Sibling captures show XOR-0xFF CONVOY payloads with a LE16 length prefix for step data on family 22, and plain concatenation on family 32 [HW: families 22, 32][?].
+No lifelog, exercise or step-log receive runs on connect for this family. Every log-receive-on-connect flag is false [DEC]. Sibling captures show XOR-0xFF CONVOY payloads with a LE16 length prefix for step data on family 22, and plain concatenation on family 32 [HW: GBD-200][HW: F-B100W][?].
 
 - The analytics transfer commits on every new connect and only peeks on reconnect. Its payload contents are unknown [DEC][?].
-- The decompiled DRSP packet builder shows an array-fill artifact. The 5-byte format rests on sibling-family captures [DEC][HW: families 22, 32][?].
+- The decompiled DRSP packet builder shows an array-fill artifact. The 5-byte format rests on sibling-family captures [DEC][HW: GBD-200][HW: F-B100W][?].
 - The CRC-16 polynomial for CONVOY blocks lives in a native library and is not recovered [?].
 - Analytics upload to a cloud endpoint is gated by a usage-area preference and a data-size check [DEC].
 
@@ -290,9 +324,11 @@ Update server identifiers per model [DEC]:
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-DEC marks in this document derive from the decompiled Casio software artifacts and cover the model list, handler routing, feature identifiers, the connect sequence, the connection kind table, the capability flags and the bulk transfer framing. HW marks name the captured sibling family, because community captures exist for families 22 and 32 only and no capture covers the eight models of this family. Hardware verification outstanding:
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 - The battery raw scale to percent mapping is unknown. The low-battery threshold for this family is 18 [DEC][?].
 - Expected MODULE_ID values per model are unverified [?].

@@ -1,34 +1,44 @@
 # Sources
 
-Protocol knowledge in this repository is drawn from decompiled Casio software artifacts and corroborating open-source protocol implementations. No official protocol specification from Casio is public [?].
+Use the evidence mark that applies to the claim and name the source near the claim. [DEC] covers what the Android app declares, checks or sends. A handset-side branch alone gives no wire evidence.
 
-## Verification marks
+| Evidence mark | Use |
+| --- | --- |
+| [DEC] | CASIO WATCHES code or bundled data. Give the class, method or asset. |
+| [HW: model] | A capture or a tested implementation confirms the stated result on that model. Give the project and the capture, test or code reference. |
+| [?] | The value, interpretation or model coverage remains open. State the specific gap. |
 
-Every factual claim in this repository carries one of three marks:
+Use the hardware model in the mark even where several models share a handler. Evidence for a shared UUID gives no evidence about a sibling watch’s payload, timings or supported operations. Cite a Casio product page or manual for user-facing features and specifications.
 
-| Mark | Meaning |
-|---|---|
-| [HW] | Verified on real hardware, through community captures or community implementations |
-| [DEC] | Taken from decompiled Casio software artifacts |
-| [?] | Inferred, or unverified on the specific model |
+## CASIO WATCHES 4.7.0
 
-Claims marked [DEC] describe client-side behaviour recovered from the artifacts. Watch-side behaviour counts as verified only when a hardware capture or a community implementation confirms it.
+The teardown used Android package com.casio.wac_app, version 4.7.0, version code 410. Class paths below are relative to re/jadx-base/sources/com/casio/casiolib in the teardown checkout.
 
-## Decompiled Casio software artifacts
+| Subject | Source in the checkout |
+| --- | --- |
+| Model index, name matching and capability gates | util/CasioLibUtil.java, DeviceType and its switch map |
+| Handler routing and connection steps | ble/client/BleConfigurationHandlers.java, createHandler, the dispatch switch map and the named handler |
+| Service and characteristic UUIDs | ble/common/BleConstants.java, GattUuid |
+| Opcode, GATT operation and client-side payload | ble/client/RemoteCasioWatchFeaturesService.java |
+| Session policy and scan filters | ble/client/BleConfiguration.java, ConnectWatchClient.java and GattClientService.java |
+| Log transfer paths | ble/client/WatchDataForQW3475LogReceiver.java and WatchDataForQW3515LifelogReceiver.java |
+| Firmware and DST package handling | ble/client/BleConfigurationAirDataSequence.java and the bundled AirData manifests |
 
-The [DEC] claims come from decompiled Casio software artifacts: Java sources produced by a decompiler, native libraries, and bundled data files. The artifacts cover the transport constants, the connection handlers, the bulk transfer receivers, and the per-family capability flags. Payload layouts that live in compiled components rather than Java sources remain gaps, for example the QW3515 lifelog payload layout and the CRC-16 polynomial [DEC] [?].
+The model index was checked against the device enum and the handler factory. Both isBefore and isAfter include the matching model index. isEqualsModel compares index values. A comparison with a device enum constant applies to that entry only.
 
-## Community projects
+The decompiled QW3515 receiver confirms the Android transfer path. The application-level record layout remains open in these sources. [?]
 
-| Project | URL | Coverage |
-|---|---|---|
-| trrrst-watch | https://github.com/taxmeifyoucan/trrrst-watch | F-B100W protocol implementation, verified on real hardware through reads, writes, and HCI captures [HW] |
-| casio-gshock-bt-proto | https://github.com/dakk/casio-gshock-bt-proto | Reverse-engineered G-Shock Bluetooth protocol documentation and probes [?] |
-| gshock_api | https://github.com/izivkov/gshock_api | Community protocol library for the Casio BLE command family and transport, covering many models including F-B100W [?] |
-| F-B100W | https://github.com/WildHeat/F-B100W | Real-world F-B100W behaviour notes: auto-sync windows and wake-up methods [HW] |
+## Hardware evidence
 
-Where a community project covers the same model as a [DEC] claim, this repository cross-checks the two sources and marks any conflict [?].
+| Model or coverage | Reference | Evidence used |
+| --- | --- | --- |
+| F-B100W | [TRRRST Watch v0.5 source](https://github.com/taxmeifyoucan/trrrst-watch/tree/ef67538dac3bce077315a868c9ad5ddfa027f4d6) | Protocol tests, time-sync tests, the captured exercise record fixture and the implemented requests. |
+| F-B100W | [WildHeat F-B100W](https://github.com/WildHeat/F-B100W) | Watch-side timing and wake behaviour reported by the project. |
+| GBD-200 | [Casio GBD-200 HCI capture notes](https://github.com/dakk/casio-gshock-bt-proto/blob/master/PROTOCOL.md) | Capture-derived feature traffic, step and sport transfers, interval timer and session events. |
+| Other Casio watches | [gshock_api](https://github.com/izivkov/gshock_api), [Gadgetbridge device support](https://gadgetbridge.org/gadgets/wearables/casio/) | Sources for further model-specific checks. A support listing alone does not verify a byte layout in this reference. |
 
-## Credit
+## Manufacturer references
 
-Protocol knowledge itself is not copyrightable, but the written documents are copyright their contributors. Credit the projects listed above when you reuse this material.
+- [F-B100W module 3589 operation guide](https://support.casio.com/global/en/wat/manual/3589_en/)
+- [F-B100W module 3589 specifications](https://support.casio.com/global/en/wat/manual/3589_en/UQIDSYbzkzocku.html)
+- [GBA-400 Bluetooth support](https://www.casio.com/intl/watches/gshock/product.GBA-400-1A/), [module 5413 Bluetooth settings](https://support.casio.com/global/en/wat/manual/5413_en/YLGNSYboiqyekj.html)

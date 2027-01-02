@@ -2,25 +2,31 @@
 
 ## Scope
 
-Family 13 covers five watch models that share one BLE connection handler, `QW5554Handler`. [DEC]
+`QW5554Handler` handles 5 device entries at family index 13. [DEC]
 
-| Model (contain-name) | Model ID | Family index | Handler switch case |
-|---|---|---|---|
-| GBA-800 | GBA_800 | 13 | 36 |
-| BSA-B100 | BSA_B100 | 13 | 37 |
-| GBD-800 | GBD_800 | 13 | 38 |
-| GMA-B800 | GMA_B800 | 13 | 39 |
-| GMD-B800 | GMD_B800 | 13 | 40 |
+The app enables All-Features access for every listed entry. [DEC]
+
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `GBA_800` | `GBA-800` | 13 | 36 | [DEC] |
+| `BSA_B100` | `BSA-B100` | 13 | 37 | [DEC] |
+| `GBD_800` | `GBD-800` | 13 | 38 | [DEC] |
+| `GMA_B800` | `GMA-B800` | 13 | 39 | [DEC] |
+| `GMD_B800` | `GMD-B800` | 13 | 40 | [DEC] |
+
+Family 13 covers five watch models that share one BLE connection handler, `QW5554Handler`. [DEC]
 
 All five models share family index 13 and the handler `QW5554Handler`. [DEC]
 The phone matches advertised names by substring after stripping the prefix `CASIO `. [DEC]
 The family tunnels every watch feature read and write through the all-features characteristics. [DEC]
 The family is a part-time link family. The watch connects for one session, then disconnects. [DEC]
 
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
+
 ## GATT services and characteristics
 
-| Element | UUID or value | Mark |
-|---|---|---|
+| Element | UUID or value | Evidence |
+| --- | --- | --- |
 | Primary service | `26eb000d-b012-49a8-b1f8-394fb2032b0f` | [DEC] |
 | ALL_REQ (read request) | `26eb002c-b012-49a8-b1f8-394fb2032b0f` | [DEC] |
 | ALL_FEAT (write and notify) | `26eb002d-b012-49a8-b1f8-394fb2032b0f` | [DEC] |
@@ -45,8 +51,8 @@ Each configuration step also arms a failure timer of 20 s, or 10 s for short ste
 
 Features touched by the connection sequence: [DEC]
 
-| ID | Name | Dir | Payload layout | Mark |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | `0x09` | CURRENT_TIME | W | 10 bytes, see Payload layouts | [DEC] |
 | `0x10` | BLE_FEATURES | R | connection kind at payload byte 7. Bytes 0 to 6 opaque | [DEC] |
 | `0x11` | SETTING_FOR_BLE | R/W | see Payload layouts | [DEC] |
@@ -59,17 +65,17 @@ Features touched by the connection sequence: [DEC]
 
 Features gated by capability flags outside the connection sequence: [DEC]
 
-| ID | Name | Dir | Gate for this family | Layout | Mark |
-|---|---|---|---|---|---|
-| `0x13` | SETTING_FOR_BASIC | R/W | preserved across ROM updates. Screen gate unconfirmed | byte 0 bitmask: `0x01` 24-hour, `0x02` operation sound, `0x04` auto light, `0x10` power saving, `0x20` beep, `0x40` vibration. Byte 1 light seconds (3 or 6). Bytes 7 to 8 second city code u16le. Byte 9 second city DST offset (0 standard, 4 daylight). Byte 10 second city time zone | [DEC][?] |
-| `0x15` | SETTING_FOR_ALM_1 | R/W | alarms enabled, split across two IDs | alarm 1, 4 bytes. Flags at 0 (bit 6 on, bit 5 one-time), byte 1 constant, hour at 2, minute at 3 | [DEC] |
-| `0x16` | SETTING_FOR_ALM_2 | R/W | same gate | alarms 2 to 5, 16 bytes, same 4-byte record each | [DEC] |
-| `0x18` | SETTING_FOR_TMR | R/W | countdown timer flag disabled | hour at 0, minute at 1, second at 2, state at 6 | [DEC] |
-| `0x29` | SETTING_FOR_STW_TARGET_TIME | R/W | STW target time enabled | unit-slotted. Payload byte 0 = unit (0 or 1), then 16 bytes per unit | [DEC] |
-| `0x2A` | SETTING_FOR_PROGRAM_TMR | R/W | program timer enabled | layout not recovered | [DEC][?] |
-| `0x2D` | SETTING_FOR_EXERCISE | R/W | exercise setting enabled | layout not recovered for this family. Family 32 captures show BCD step goal, height and weight fields | [DEC][?][HW] |
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
+| `0x13` | SETTING_FOR_BASIC | R/W | preserved across ROM updates. Screen gate unconfirmed. byte 0 bitmask: `0x01` 24-hour, `0x02` operation sound, `0x04` auto light, `0x10` power saving, `0x20` beep, `0x40` vibration. Byte 1 light seconds (3 or 6). Bytes 7 to 8 second city code u16le. Byte 9 second city DST offset (0 standard, 4 daylight). Byte 10 second city time zone | [DEC][?] |
+| `0x15` | SETTING_FOR_ALM_1 | R/W | alarms enabled, split across two IDs. alarm 1, 4 bytes. Flags at 0 (bit 6 on, bit 5 one-time), byte 1 constant, hour at 2, minute at 3 | [DEC] |
+| `0x16` | SETTING_FOR_ALM_2 | R/W | same gate. alarms 2 to 5, 16 bytes, same 4-byte record each | [DEC] |
+| `0x18` | SETTING_FOR_TMR | R/W | countdown timer flag disabled. hour at 0, minute at 1, second at 2, state at 6 | [DEC] |
+| `0x29` | SETTING_FOR_STW_TARGET_TIME | R/W | STW target time enabled. unit-slotted. Payload byte 0 = unit (0 or 1), then 16 bytes per unit | [DEC] |
+| `0x2A` | SETTING_FOR_PROGRAM_TMR | R/W | program timer enabled. layout not recovered | [DEC][?] |
+| `0x2D` | SETTING_FOR_EXERCISE | R/W | exercise setting enabled. layout not recovered for this family. Family 32 captures show BCD step goal, height and weight fields | [DEC][?][?] |
 
-The alarm byte 1 constant reads `0x40` in family 32 captures [HW]. It is unverified for family 13 [?].
+The alarm byte 1 constant reads `0x40` in family 32 captures [?]. It is unverified for family 13 [?].
 
 ## Connect sequence
 
@@ -152,8 +158,8 @@ The connection kind is BLE_FEATURES payload byte 7, read early in every session.
 It determines which second-half branch runs. [DEC]
 A new connect accepts only kinds 0, 1, 9 and 10. All other kinds arrive through the reconnect path. [DEC]
 
-| Kind | Name | New connect gate | Behaviour | Mark |
-|---|---|---|---|---|
+| Kind | Name | New connect gate | Behaviour | Evidence |
+| --- | --- | --- | --- | --- |
 | 0 | pairing | accepted | full chain from step A. Analytics end-on-timeout. Exercise transfer | [DEC] |
 | 1 | reconnect | accepted | full chain from step A. Analytics abort-on-timeout. Exercise transfer | [DEC] |
 | 2 | find me | rejected | finishes immediately with the find-me result. No feature writes follow | [DEC] |
@@ -171,6 +177,33 @@ A new connect accepts only kinds 0, 1, 9 and 10. All other kinds arrive through 
 | other | unknown | rejected | session fails with a kind-mismatch cause | [DEC] |
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Enabled | [DEC] |
+| `isUseOver2AlmSetting` | Enabled | [DEC] |
+| `isEnableTmrSetting` | Disabled | [DEC] |
+| `isEnableProgramTmrSetting` | Enabled | [DEC] |
+| `isEnableExerciseSetting` | Enabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Disabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Enabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 Every row in both tables carries [DEC].
 
@@ -314,7 +347,7 @@ Multi-byte integers are little-endian unless stated. [DEC]
 The CURRENT_TIME payload at step H is 10 bytes: [DEC]
 
 | Payload offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 2 | year, little-endian |
 | 2 | 1 | month, 1 to 12 |
 | 3 | 1 | day of month |
@@ -328,7 +361,7 @@ The CURRENT_TIME payload at step H is 10 bytes: [DEC]
 SETTING_FOR_BLE (`0x11`) payload layout: [DEC]
 
 | Payload offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 to 2 | 3 | packed 2-bit alert action fields (0 display only, 1 sound, 2 vibration, 3 both) for call, mail, SNS, others, calendar, alarm. Connect overwrites with 10 or 15 |
 | 3 | 1 | alarm and vibration field. Connect writes 6 |
 | 4 | 1 | availability 2. Bit 2 iBeacon advertising, bit 3 disable-MTU-request. Connect clears both |
@@ -354,7 +387,7 @@ Exercise data receive uses DRSP category `0x11` and runs at step D for kinds 0, 
 Block encoding and CRC are unverified for this family. [?]
 The phone-side receive path for category `0x11` applies no XOR transform and checks no CRC. Blocks are concatenated raw. [DEC]
 The watch-side block encoding and any per-block CRC do not appear in the decompiled artifacts. [?]
-Family 32 captures show a 400-byte step record for category `0x11` [HW]. Whether family 13 uses the same record is unverified [?].
+Family 32 captures show a 400-byte step record for category `0x11` [?]. Whether family 13 uses the same record is unverified [?].
 Exercise record layout for family 13 not recovered [?].
 
 Analytics data receive uses DRSP category `0x05`, version 4, at step C. [DEC]
@@ -392,10 +425,14 @@ GBD-800 and GMD-B800 use watch software model number 3464 while GBA-800, BSA-B10
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Every claim on this page comes from decompiled Casio software artifacts [DEC] unless marked [HW] or [?].
-No community hardware captures exist for these five models, so no family-13 layout carries [HW].
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
+
+Every claim on this page comes from decompiled Casio software artifacts [DEC] unless marked [?] or [?].
+No hardware capture was reviewed for these five models, so no family-13 layout carries [?].
 Captures from other families appear only as cross-family references and are marked as such.
 
 Family-13 hardware verification is outstanding for the exercise record, analytics payload, DRSP start packet, and `0x20`/`0x28` layouts [?].

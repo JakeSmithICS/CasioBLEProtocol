@@ -2,24 +2,28 @@
 
 ## Scope
 
-Family index 4, connection handler CasioStb1000Handler, handler switch case 5. One model: STB-1000. The family uses direct GATT characteristic access and does not use the all-features tunnel.
+`CasioStb1000Handler` handles 1 device entry at family index 4. [DEC]
 
-| Model enum | Advertised contain-name | Family index | Handler switch case | Handler |
-|---|---|---|---|---|
-| CASIO_STB_1000 | STB-1000 | 4 | 5 | CasioStb1000Handler |
+The app’s All-Features flag is disabled for these entries. [DEC]
 
-The advertised name carries the prefix "CASIO " before the contain-name, giving "CASIO STB-1000". [DEC]
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `CASIO_STB_1000` | `STB-1000` | 4 | 5 | [DEC] |
+
+The family uses direct GATT characteristic access and does not use the all-features tunnel.
 
 The handler factory routes switch case 5 to CasioStb1000Handler unconditionally. There is no alternate connect type for this family. [DEC]
 
 This family does not use the all-features tunnel. The capability flag isUseAllFeatures() evaluates false because the model index 4 is below the threshold of 9. [DEC] Every feature access is a direct GATT read or write on the characteristic that carries the value. There is no ALL_REQ or ALL_FEAT endpoint, no opcode byte prefix, and no tunnel error notification.
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 The handler declares nine primary services. The configuration fails if any is missing. [DEC]
 
 | Service | UUID |
-|---|---|
+| --- | --- |
 | Casio alert notification | 26eb0000-b012-49a8-b1f8-394fb2032b0f |
 | Casio phone alert status | 26eb0001-b012-49a8-b1f8-394fb2032b0f |
 | Casio current time | 26eb0002-b012-49a8-b1f8-394fb2032b0f |
@@ -32,17 +36,17 @@ The handler declares nine primary services. The configuration fails if any is mi
 
 Characteristics accessed during the configuration session: [DEC]
 
-| Characteristic | Service | UUID | Direction |
-|---|---|---|---|
-| Setting for BLE | Casio watch features | 26eb000f-b012-49a8-b1f8-394fb2032b0f | read, write |
-| DST flag | Casio watch features | 26eb0017-b012-49a8-b1f8-394fb2032b0f | read, write |
-| Destination of key commander | Casio watch features | 26eb001e-b012-49a8-b1f8-394fb2032b0f | write, notify |
+| Characteristic | Service | UUID | Operation |
+| --- | --- | --- | --- |
+| Setting for BLE | Casio watch features | 26eb000f-b012-49a8-b1f8-394fb2032b0f | R/W |
+| DST flag | Casio watch features | 26eb0017-b012-49a8-b1f8-394fb2032b0f | R/W |
+| Destination of key commander | Casio watch features | 26eb001e-b012-49a8-b1f8-394fb2032b0f | W/N |
 | Alert level | Casio immediate alert | 00002a06-0000-1000-8000-00805f9b34fb | notify (CCC write) |
 | Ringer control point | Casio phone alert status | 00002a40-0000-1000-8000-00805f9b34fb | notify (CCC write) |
 | Alert request notification (A_NOT_W_REQ_NOT) | Casio virtual server | 26eb0009-b012-49a8-b1f8-394fb2032b0f | notify (CCC write) |
 | Alert command setting notification (A_NOT_COM_SET_NOT) | Casio virtual server | 26eb000a-b012-49a8-b1f8-394fb2032b0f | notify (CCC write) |
-| Alert level | Immediate alert (standard) | 00002a06-0000-1000-8000-00805f9b34fb | write |
-| Alert level | Link loss (standard) | 00002a06-0000-1000-8000-00805f9b34fb | write |
+| Alert level | Immediate alert (standard) | 00002a06-0000-1000-8000-00805f9b34fb | W |
+| Alert level | Link loss (standard) | 00002a06-0000-1000-8000-00805f9b34fb | W |
 
 The CCC descriptor is 00002902-0000-1000-8000-00805f9b34fb on every notifying characteristic. The enable value is 01 00 for notifications. [DEC]
 
@@ -83,6 +87,33 @@ The session finishes when both phases are complete. A 60 second no-response time
 The connection kind byte in the BLE features characteristic is not read during the configuration session. The handler runs a fixed operation sequence and never calls the kind-setting method. [DEC] How the watch decides to connect, and whether the connection kind influences behaviour outside the configuration handler, is not recovered. [?]
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Disabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Disabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 1 | [DEC] |
+| `isEnableAlmSetting` | Disabled | [DEC] |
+| `isUseOver2AlmSetting` | Disabled | [DEC] |
+| `isEnableTmrSetting` | Disabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Disabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 Flags that evaluate true for this model: [DEC]
 
@@ -150,7 +181,7 @@ Flag values: [DEC]
 The Setting for BLE characteristic holds the BLE link and alert preferences. For this legacy family the payload offsets differ from the all-features layout. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 to 2 | 3 | Alert bitfields for notification categories |
 | 3 | 1 | Vibration pattern and alarm sound |
 | 4 | 1 | Flags including the disable-MTU-request bit 0x08 |
@@ -176,7 +207,7 @@ The default auto reconnect time is 05:00 because isLegacyDefaultAutoReconnectTim
 The DST flag characteristic carries city and summer time data. The payload is at least 17 bytes. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 to 2 | 3 | City code as three ASCII characters |
 | remaining | varies | Summer time flags per city, time zone offset |
 
@@ -198,9 +229,11 @@ The STB-1000 is the only model at family index 4. It sits between the G-Shock ty
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified. No community hardware captures exist for this model. Every statement in this document carries [DEC] or [?] only.
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 | Claim | Mark |
 |---|---|

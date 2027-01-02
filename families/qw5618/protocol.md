@@ -2,41 +2,45 @@
 
 ## Scope
 
-Protocol family 23, connection handler QW5618Handler. Four watch models share one handler built on the use-all-features base class. The family adds packed multiple feature access, connection and advertise parameter writes, an always-connect time adjustment handshake, schedule timer uploads and lap log downloads on top of the shared sequence.
+`QW5618Handler` handles 4 device entries at family index 23. [DEC]
 
-Family index 23 groups four models under the handler QW5618Handler, dispatch cases 88, 89, 90 and 91. The handler extends UseAllFeaturesModelHandlerBase and adds its own second half. [DEC]
+The app enables All-Features access for every listed entry. [DEC]
 
-| Model | Advertised contain-name | Family index | Handler switch case | Marks |
-|---|---|---|---|---|
-| ECB_10 | ECB-10 | 23 | 88 | [DEC] |
-| ECB_20 | ECB-20 | 23 | 89 | [DEC] |
-| ECB_30 | ECB-30 | 23 | 90 | [DEC] |
-| ECB_40 | ECB-40 | 23 | 91 | [DEC] |
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `ECB_10` | `ECB-10` | 23 | 88 | [DEC] |
+| `ECB_20` | `ECB-20` | 23 | 89 | [DEC] |
+| `ECB_30` | `ECB-30` | 23 | 90 | [DEC] |
+| `ECB_40` | `ECB-40` | 23 | 91 | [DEC] |
 
-The advertised name carries the prefix "CASIO " before the contain-name. The client strips the prefix and matches the contain-name as a substring. [DEC] No hardware captures exist for any of these models. [?]
+The family adds packed multiple feature access, connection and advertise parameter writes, an always-connect time adjustment handshake, schedule timer uploads and lap log downloads on top of the shared sequence.
+
+The handler extends UseAllFeaturesModelHandlerBase and adds its own second half.
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 The configuration handler requires the Casio Watch Features Service to be present. [DEC]
 
-| Service | UUID | Role | Marks |
-|---|---|---|---|
+| Service | UUID | Role | Evidence |
+| --- | --- | --- | --- |
 | Casio Watch Features Service | 26eb000d-b012-49a8-b1f8-394fb2032b0f | Primary service, all feature access | [DEC] |
 | Casio Current Time Service | 26eb0002-b012-49a8-b1f8-394fb2032b0f | Current time write target, tunnelled as class 0x09 | [DEC] |
 
-| Characteristic | UUID | Direction | Role | Marks |
-|---|---|---|---|---|
-| Read Request for All Features | 26eb002c-b012-49a8-b1f8-394fb2032b0f | phone to watch, write with response | Single read request | [DEC] |
-| All Features | 26eb002d-b012-49a8-b1f8-394fb2032b0f | both directions | Single feature writes and notifications | [DEC] |
-| Multiple Read Request for All Features | 26eb002e-b012-49a8-b1f8-394fb2032b0f | phone to watch, write with response | Packed read requests | [DEC] |
-| Multiple All Features | 26eb002f-b012-49a8-b1f8-394fb2032b0f | both directions | Packed writes and notifications | [DEC] |
+| Characteristic | UUID | Operation | Role | Evidence |
+| --- | --- | --- | --- | --- |
+| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | GATT write without response | Single read request | [DEC] |
+| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | Single feature writes and notifications | [DEC] |
+| MULTIPLE_ALL_REQ | 26eb002e-b012-49a8-b1f8-394fb2032b0f | GATT write without response | Packed read requests | [DEC] |
+| MULTIPLE_ALL_FEAT | 26eb002f-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | Packed writes and notifications | [DEC] |
 | Data Request SP | 26eb0023-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer control | [DEC] |
 | Convoy | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC] |
 | CCC descriptor | 00002902-0000-1000-8000-00805f9b34fb | phone to watch, write | Enables notifications and indications | [DEC] |
 
 ### Tunnels and packed mode
 
-Single tunnelling works as in family 10: a read writes the class byte to 26eb002c with response and the answer arrives on 26eb002d, a write sends class byte plus payload to 26eb002d without response, truncated to 20 bytes total, and a notification with class byte 0xFF signals an error with the status in the first payload byte. Requests are serialised with a 10 second timeout each. [DEC]
+Single tunnelling works as in family 10: a read writes the class byte to 26eb002c without response and the answer arrives on 26eb002d, a write sends class byte plus payload to 26eb002d with response, truncated to 20 bytes total, and a notification with class byte 0xFF signals an error with the status in the first payload byte. Requests are serialised with a 10 second timeout each. [DEC]
 
 Packed mode packs several feature accesses into one request. The read request value is a count byte followed by one class byte plus optional parameter bytes per entry, written to 26eb002e with response. The write request value is a count byte followed by one entry per feature, each entry holding a length u16le, the class byte and the value bytes, written to 26eb002f without response. The length covers the class byte plus the value. Responses arrive as notifications on 26eb002f in the same entry format, and an entry with class byte 0xFF carries an error status and the original class in its value bytes, the exact byte positions not fully recovered. [DEC][?]
 
@@ -44,12 +48,12 @@ Packed mode activates only when three conditions hold together: the CCC on 26eb0
 
 ## Feature and opcode table
 
-Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify.
+Payload offsets exclude the class byte. Operation uses R for read, W for write and N for notify.
 
-| Class | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
-| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7, fraction at 8, reason at 9 (0 none, 1 manual, 4 timezone change, 8 DST) | [DEC][HW: trrrst-watch layout on family 32] |
-| 0x10 | BLE_FEATURES | R | Byte 7 holds the connection kind | [DEC][HW: dakk-protocol.md on family 22] |
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
+| 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7, fraction at 8, reason at 9 (0 none, 1 manual, 4 timezone change, 8 DST) | [DEC][HW: F-B100W] |
+| 0x10 | BLE_FEATURES | R | Byte 7 holds the connection kind | [DEC][HW: GBD-200] |
 | 0x11 | BLE_SETTINGS | R/W | Layout in Payload layouts | [DEC] |
 | 0x13 | BASIC | R/W | Flags at 0, light duration at 1, second city code u16le at 7, DST offset at 9, timezone at 10 | [DEC] |
 | 0x15 | SETTING_FOR_ALM_1 | R/W | First alarm block, 4 bytes. Read together with 0x16 because the over-2-alarm flag is true | [DEC] |
@@ -127,8 +131,8 @@ The internal update sequence of the always-connect server, including any hand mo
 
 ## Connection kinds
 
-| Kind | Meaning | New connect | Second half entry | Session end | Marks |
-|---|---|---|---|---|---|
+| Kind | Meaning | New connect | Second-half entry | Session end | Evidence |
+| --- | --- | --- | --- | --- | --- |
 | 0 | Pairing | accepted | BLE_SETTINGS read and write | SDM command 1, then 1000 ms wait | [DEC] |
 | 1 | Reconnect | accepted | BLE_SETTINGS read and write | SDM command 1, then 1000 ms wait | [DEC] |
 | 2 | Find me | rejected | finishes at once with find me success | immediate | [DEC] |
@@ -146,7 +150,34 @@ When the disconnect-on-time-write flag is set, the session ends right after the 
 
 ## Capability matrix
 
-All four family 23 models share model index 23, so every flag gives the same value for all four. [DEC]
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Enabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Enabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Enabled | [DEC] |
+| `isUseOver2AlmSetting` | Enabled | [DEC] |
+| `isEnableTmrSetting` | Enabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Enabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
+
+All four entries have family index 23. The client flag table gives their app values. [DEC]
 
 ### Enabled flags
 
@@ -259,7 +290,7 @@ Same layout as family 10, with auto reconnect hour at offset 11, minute at 12 an
 ### DST_WATCH_STATE payload
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | Home time watch number |
 | 1 | 1 | World time watch number |
 | 2 | 1 | Home DST state: bit 0 DST on, bit 1 automatic, bit 2 automatic replace |
@@ -273,7 +304,7 @@ The write-back sets the watch numbers to 0 and 1, takes the home city from the b
 ### DST_SETTING payload
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | Unit: 0 home time, 1 world time |
 | 1 | 2 | City number u16le |
 | 3 | 1 | UTC offset in 15 minute units, signed |
@@ -285,7 +316,7 @@ The home slot is rebuilt from the bundled city data on connect. The world slot p
 ### SCHEDULE_TIMER payload
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | Command byte, 1 for the post-connect upload |
 | 1 | 1 | Schedule slot number, 1 to 5 |
 | 2 | 5 | Start time as BCD bytes: year mod 100, month, day, hour, minute. 0xFF filled when empty |
@@ -295,12 +326,12 @@ Up to five slots are written in sequence after the configuration finishes, for k
 
 ## Bulk transfers
 
-Bulk data moves through Data Request SP 26eb0023 and Convoy 26eb0024 with the same framing as family 10: a 5-byte phone request holding command, category and length u24le, watch notifications holding command, category, total length u24le and unit u16le, raw Convoy blocks concatenated until the announced length arrives, and a two-byte 03 00 Convoy notification cancelling the transfer. [DEC] The mechanism is confirmed on family 32 hardware by the trrrst-watch project and on family 22 hardware by the dakk protocol notes. [HW: trrrst-watch, dakk-protocol.md]
+Bulk data moves through Data Request SP 26eb0023 and Convoy 26eb0024 with the same framing as family 10: a 5-byte phone request holding command, category and length u24le, watch notifications holding command, category, total length u24le and unit u16le, raw Convoy blocks concatenated until the announced length arrives, and a two-byte 03 00 Convoy notification cancelling the transfer. [DEC] The mechanism is confirmed on family 32 hardware by the trrrst-watch project and on family 22 hardware by the dakk protocol notes. [HW: GBD-200][HW: F-B100W]
 
 ### Categories this family uses
 
-| Category | Data | Finish behaviour | Marks |
-|---|---|---|---|
+| Category | Data | Finish behaviour | Evidence |
+| --- | --- | --- | --- |
 | 0x05 | Usage statistics, version 7 layout, expected size 34 | new connections commit, kinds 9 and 10 abort forced, kinds 13 and 14 abort once a day, other kinds skip | [DEC] |
 | 0x00 | Lap log, watch driven length, extended timeout | abort after receive, runs only when the watch condition log data status is 1 or 2 | [DEC] |
 
@@ -328,12 +359,13 @@ Compared with family 10, the family 23 handler adds the advertise and connection
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] from the decompiled Casio software artifacts, [HW] confirmed by community hardware projects, [?] not recovered or needing hardware verification. No community project covers family 23 hardware, so every statement about these models rests on the decompiled artifacts alone. Community captures exist for family 32 (the trrrst-watch project, F-B100W) and family 22 (the dakk protocol notes, GBD-200) and are cited where they corroborate shared mechanisms.
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 - [DEC] All content: handler structure, tunnelling and packed transport, connect sequence, feature classes, payload layouts, bulk transfer framing, AirData channels, capability flags, pairing behaviour. Derived from the decompiled Casio software artifacts.
-- [HW] The tunnelling format, feature class values, current time layout and bulk transfer framing are corroborated by community projects on other families: the dakk protocol notes on family 22 (GBD-200) and the trrrst-watch project on family 32 (F-B100W). No community project covers family 23 models.
 - [?] Watch side behaviour of every step. The usage statistics version 7 payload layout. The lap log payload layout. The city name payload layout. The advertise parameter manager layout. The internal sequence of the always-connect time adjustment server. The exact byte positions of packed mode error entries. Whether all four models expose the packed characteristics and report an MTU of at least 185.
 
 ### Quirks

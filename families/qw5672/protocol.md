@@ -2,17 +2,23 @@
 
 ## Scope
 
-Handler `QW5672Handler` serves family index 29, switch cases 112 to 118 in the handler factory [DEC]. The class extends `UseAllFeaturesModelHandlerBase`, which provides the first-half handshake shared by all All-Features models [DEC]. Seven models share this handler [DEC]:
+`QW5672Handler` handles 7 device entries at family index 29. [DEC]
 
-| Model enum | Contain-name | Switch case |
-|---|---|---|
-| MTG_B3000 | MTG-B3000 | 112 |
-| OCW_5700 | OCW-5700 | 113 |
-| MTG_B3100 | MTG-B3100 | 114 |
-| OCW_5800 | OCW-5800 | 115 |
-| GST_B1000 | GST-B1000 | 116 |
-| GMC_B2500 | GMC-B2500 | 117 |
-| EQB_1300 | EQB-1300 | 118 |
+The app enables All-Features access for every listed entry. [DEC]
+
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `MTG_B3000` | `MTG-B3000` | 29 | 112 | [DEC] |
+| `OCW_5700` | `OCW-5700` | 29 | 113 | [DEC] |
+| `MTG_B3100` | `MTG-B3100` | 29 | 114 | [DEC] |
+| `OCW_5800` | `OCW-5800` | 29 | 115 | [DEC] |
+| `GST_B1000` | `GST-B1000` | 29 | 116 | [DEC] |
+| `GMC_B2500` | `GMC-B2500` | 29 | 117 | [DEC] |
+| `EQB_1300` | `EQB-1300` | 29 | 118 | [DEC] |
+
+The class extends `UseAllFeaturesModelHandlerBase`, which provides the first-half handshake shared by all All-Features models [DEC].
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
@@ -20,22 +26,22 @@ No service or characteristic UUIDs are recorded for this family [?]. The handsha
 
 ## Feature and opcode table
 
-| ID | Name | Dir | Notes |
-|---|---|---|---|
-| `0x09` | CURRENT_TIME | W | |
-| `0x10` | BLE_FEATURES | R | |
-| `0x11` | SETTING_FOR_BLE | R/W | |
-| `0x13` | SETTING_FOR_BASIC | R/W | Read and written back during ROM update only (`isUseReadAndWriteSettingForBasicOnUpdateROM()` true) [DEC]. Byte layout not recovered [?] |
-| `0x15` | SETTING_FOR_ALM_1 | R/W | Alarm 1 setting. Enabled (`isEnableAlmSetting()` true) [DEC]. Byte layout not recovered for this family [?] |
-| `0x18` | SETTING_FOR_TMR | R/W | Timer setting. Enabled (`isEnableTmrSetting()` true) [DEC]. Byte layout not recovered for this family [?] |
-| `0x1D` | DST_WATCH_STATE | R/W | |
-| `0x1E` | DST_SETTING | R/W | |
-| `0x20` | VERSION_INFORMATION | R | |
-| `0x22` | APP_INFORMATION | R/W | |
-| `0x23` | WATCH_NAME | R/W | |
-| `0x24` | LOCATION_AND_RADIO_INFORMATION | R/W | Group A only (`isUseLocationAndRadioInformation()` true). Read before DST watch state write. Byte layout not recovered [?] |
-| `0x26` | MODULE_ID | R | |
-| `0x28` | WATCH_CONDITION | R | |
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
+| `0x09` | CURRENT_TIME | W | See payload layouts | [DEC] |
+| `0x10` | BLE_FEATURES | R | See payload layouts | [DEC] |
+| `0x11` | SETTING_FOR_BLE | R/W | See payload layouts | [DEC] |
+| `0x13` | SETTING_FOR_BASIC | R/W | Read and written back during ROM update only (`isUseReadAndWriteSettingForBasicOnUpdateROM()` true) [DEC]. Byte layout not recovered [?] | [DEC] |
+| `0x15` | SETTING_FOR_ALM_1 | R/W | Alarm 1 setting. Enabled (`isEnableAlmSetting()` true) [DEC]. Byte layout not recovered for this family [?] | [DEC] |
+| `0x18` | SETTING_FOR_TMR | R/W | Timer setting. Enabled (`isEnableTmrSetting()` true) [DEC]. Byte layout not recovered for this family [?] | [DEC] |
+| `0x1D` | DST_WATCH_STATE | R/W | See payload layouts | [DEC] |
+| `0x1E` | DST_SETTING | R/W | See payload layouts | [DEC] |
+| `0x20` | VERSION_INFORMATION | R | See payload layouts | [DEC] |
+| `0x22` | APP_INFORMATION | R/W | See payload layouts | [DEC] |
+| `0x23` | WATCH_NAME | R/W | See payload layouts | [DEC] |
+| `0x24` | LOCATION_AND_RADIO_INFORMATION | R/W | Group A only (`isUseLocationAndRadioInformation()` true). Read before DST watch state write. Byte layout not recovered [?] | [DEC] |
+| `0x26` | MODULE_ID | R | See payload layouts | [DEC] |
+| `0x28` | WATCH_CONDITION | R | See payload layouts | [DEC] |
 
 Alarm 2 to 5 (feature `0x16`) is not used. `isUseOver2AlmSetting()` is false for all family 29 models [DEC].
 
@@ -87,7 +93,7 @@ The AirData write runs directly after the first half. The DST and time steps are
 The connection kind arrives in BLE_FEATURES (feature `0x10`) payload byte 7 [DEC].
 
 | Kind | Name | Behaviour in this family |
-|---|---|---|
+| --- | --- | --- |
 | 0 | Pairing | Full handshake. GA transfer runs with END timeout on new connect, aborts with force on reconnect [DEC] |
 | 1 | Reconnect (phone-initiated) | Full handshake. GA transfer runs with END timeout on new connect, aborts with force on reconnect [DEC] |
 | 2 | Find me (watch button) | Finish after first half as SUCCESS_FINDME [DEC] |
@@ -101,6 +107,33 @@ The connection kind arrives in BLE_FEATURES (feature `0x10`) payload byte 7 [DEC
 Kinds 6 (STW reconnect), 7 (location indicator), 8 (mission log), 11 (find me not part-time) and 17 (fish log) have dedicated second-half tasks in the base class. No family 29 model is known to emit these kinds [?].
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Enabled | [DEC] |
+| `isUseOver2AlmSetting` | Disabled | [DEC] |
+| `isEnableTmrSetting` | Enabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Disabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Enabled for `MTG-B3000`. Disabled for the other entries | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 Flags evaluated from the DeviceType enum for family index 29 [DEC]. Group A = MTG-B3000, OCW-5700, MTG-B3100, OCW-5800. Group B = GST-B1000, GMC-B2500, EQB-1300.
 
@@ -224,7 +257,7 @@ Bulk payload data arrives as CONVOY notifications (characteristic `0x24`) [DEC].
 ### DRSP commands
 
 | Command | Value | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | START_TRANSACTION | `0x00` | Begin a transfer [DEC] |
 | RESTART_TRANSACTION | `0x02` | Restart the transaction [DEC] |
 | ABORT_TRANSACTION | `0x03` | Abort, do not consume watch data [DEC] |
@@ -255,9 +288,13 @@ MTG-B3000 alone sets `isUseDstWatchStateAutoDstRep()` true via switch case 20. T
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-No community hardware captures exist for any family 29 model. All marks are [DEC] unless noted [?].
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
+
+No hardware capture was reviewed for any family 29 model. All marks are [DEC] unless noted [?].
 
 ### Quirks
 

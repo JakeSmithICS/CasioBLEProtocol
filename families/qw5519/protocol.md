@@ -2,38 +2,42 @@
 
 ## Scope
 
-Protocol family 9, connection handler QW5519Handler. Four watch models share one handler and near-identical payloads.
+`QW5519Handler` handles 4 device entries at family index 9. [DEC]
 
-Family index 9 groups four models under the handler QW5519Handler, which extends the shared all-features handler base. The handler factory routes switch cases 13 to 16 to this handler. [DEC]
+The app enables All-Features access for every listed entry. [DEC]
 
-| Model | Advertised contain-name | Family index | Handler switch case | Module ID read | Marks |
-|---|---|---|---|---|---|
-| EQB_501 | EQB-501 | 9 | 13 | no | [DEC] |
-| EQB_800 | EQB-800 | 9 | 14 | yes | [DEC] |
-| EQB_900 | EQB-900 | 9 | 15 | yes | [DEC] |
-| GST_B100 | GST-B100 | 9 | 16 | yes | [DEC] |
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `EQB_501` | `EQB-501` | 9 | 13 | [DEC] |
+| `EQB_800` | `EQB-800` | 9 | 14 | [DEC] |
+| `EQB_900` | `EQB-900` | 9 | 15 | [DEC] |
+| `GST_B100` | `GST-B100` | 9 | 16 | [DEC] |
 
-The advertised name carries the prefix "CASIO " before the contain-name, for example "CASIO EQB-501". [DEC]
+The factory passes false to the constructor for EQB-501 and true for the other three models. [DEC]
+
+Family index 9 groups four models under the handler QW5519Handler, which extends the shared all-features handler base.
 
 The constructor argument that controls the module ID read differs per switch case: case 13 passes false, cases 14 to 16 pass true. [DEC]
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 The handler declares only the Casio watch features service as primary. [DEC] All feature access tunnels through two characteristics on that service because the all-features flag is enabled for this family. [DEC]
 
-| Service | UUID | Marks |
-|---|---|---|
+| Service | UUID | Evidence |
+| --- | --- | --- |
 | Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | [DEC] |
 
-| Characteristic | UUID | Direction | Role | Marks |
-|---|---|---|---|---|
-| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | write, no response | Read request, one class byte plus optional parameter bytes | [DEC] |
-| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | write with response, notify | Feature writes and all feature notifications | [DEC] |
-| MULTIPLE_ALL_REQ | 26eb002e-b012-49a8-b1f8-394fb2032b0f | write | Packed read requests, not used by this family | [DEC] |
-| MULTIPLE_ALL_FEAT | 26eb002f-b012-49a8-b1f8-394fb2032b0f | write, notify | Packed feature access, not used by this family | [DEC] |
+| Characteristic | UUID | Operation | Role | Evidence |
+| --- | --- | --- | --- | --- |
+| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | GATT write without response | Read request, one class byte plus optional parameter bytes | [DEC] |
+| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | Feature writes and all feature notifications | [DEC] |
+| MULTIPLE_ALL_REQ | 26eb002e-b012-49a8-b1f8-394fb2032b0f | GATT write without response | Packed read requests, not used by this family | [DEC] |
+| MULTIPLE_ALL_FEAT | 26eb002f-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | Packed feature access, not used by this family | [DEC] |
 | DRSP | 26eb0023-b012-49a8-b1f8-394fb2032b0f | write with response, notify, indicate | Bulk transfer control | [DEC] |
-| CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | write, notify | Bulk transfer payload | [DEC] |
-| NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | write | Notification channel, unused in this family | [DEC] |
+| CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | W/N | Bulk transfer payload | [DEC] |
+| NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | W | Notification channel, unused in this family | [DEC] |
 
 A read writes the class byte to ALL_REQ, and the answer arrives on ALL_FEAT with the same class byte at index 0. A write sends class byte plus payload to ALL_FEAT, truncated to 20 bytes total. A notification whose class byte is 0xFF signals an error, with the status in payload byte 0. [DEC] Read and write waits in the tunnelling layer time out at 10 seconds. [DEC]
 
@@ -41,12 +45,12 @@ The transport is negotiated at discovery time: the client tunnels only when the 
 
 ## Feature and opcode table
 
-Payload offsets exclude the class byte. Dir uses R for read, W for write and N for notify. [DEC]
+Payload offsets exclude the class byte. Operation uses R for read, W for write and N for notify. [DEC]
 
 ### Time and settings
 
-| Class | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (0 = none, 1 = manual, 4 = timezone change, 8 = DST) | [DEC] |
 | 0x11 | BLE_SETTINGS | R/W | Tunnelled offsets: alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, interval mode u16le at 7, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
 | 0x13 | BASIC | R/W | Layout not recovered for this family | [?] |
@@ -61,8 +65,8 @@ On connect, the client rewrites BLE_SETTINGS bytes 0 to 2 with the value 0x0A, b
 
 ### Identity and status
 
-| Class | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x10 | BLE_FEATURES | R | Byte 7 holds the connection kind | [DEC] |
 | 0x20 | VERSION_INFO | R/W | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware u16le at 7, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
 | 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier | [DEC] |
@@ -111,8 +115,8 @@ The handler runs a message-driven state machine shared with other all-features f
 
 ## Connection kinds
 
-| Kind | Meaning | Handling | Marks |
-|---|---|---|---|
+| Kind | Meaning | Handling | Evidence |
+| --- | --- | --- | --- |
 | 2 | Find me | Session finishes at once with find-me success, no writes | [DEC] |
 | 11 | Find me, not part-time | Dedicated task waits for a service-discovery-manager notification with command 1 | [DEC] |
 | 6 | Reconnect, stopwatch | Dedicated task reads the stopwatch connection parameter (class 0x2B) and the stopwatch control (class 0x2C) | [DEC] |
@@ -124,6 +128,33 @@ The handler runs a message-driven state machine shared with other all-features f
 No family 9 model exposes the stopwatch, location-indicator, mission-log or fish-log features, so kinds 6, 7, 8, 11 and 17 should not occur. [DEC][?]
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Enabled | [DEC] |
+| `isUseOver2AlmSetting` | Disabled | [DEC] |
+| `isEnableTmrSetting` | Enabled for `GST-B100`. Disabled for the other entries | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Disabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 The per-model capability flags in the decompiled artifacts evaluate against the model index. All four models share family index 9, so flags that compare the family index apply to all four. Flags that compare one model constant apply to that model only. [DEC]
 
@@ -205,7 +236,7 @@ Bulk data moves through the DRSP control characteristic and the CONVOY data char
 DRSP request packet, phone to watch, 5 bytes, write with response. [DEC]
 
 | Field | Offset | Size | Meaning |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
 | Category | 1 | 1 | Transfer category |
 | Length | 2 | 3 | Length u24le |
@@ -214,8 +245,8 @@ The DRSP notification from the watch carries command at 0, category at 1, total 
 
 ### Categories this family uses
 
-| Category | Data | Size | Finish behaviour | Marks |
-|---|---|---|---|---|
+| Category | Data | Size | Finish behaviour | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x05 | Usage statistics, version 1 layout | 102 bytes expected | new connections commit with command 4, reconnects abort with command 3 | [DEC] |
 | 0x02 | DST rule data, phone to watch | bundled blocks | written when the DST version differs, followed by the version information write | [DEC] |
 
@@ -245,12 +276,13 @@ All other capability flags and payload layouts are identical across the four mod
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] derived from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers these models. The community captures in the trrrst-watch project cover the F-B100W (family qw3552) and the dakk protocol notes cover the GBD-200 (family qw3475). Neither covers the EQB-501, EQB-800, EQB-900 or GST-B100, so every statement in this document rests on the decompiled artifacts alone and needs hardware verification [?].
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 - [DEC] Everything in this document: model list, handler routing, service and characteristic UUIDs, feature class identifiers, connection sequence, payload layouts, bulk transfer framing, capability flags, bond behaviour. Derived from the decompiled Casio software artifacts.
-- [HW] Nothing. No community project or hardware capture covers the EQB-501, EQB-800, EQB-900 or GST-B100. The community project trrrst-watch covers the F-B100W (family qw3552) and the dakk protocol notes cover the GBD-200 (family qw3475).
 - [?] All hardware behaviour of this family, listed in the open questions below.
 
 ### Quirks

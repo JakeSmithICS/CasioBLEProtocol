@@ -1,36 +1,30 @@
 # QW5641 family protocol map
 
-Protocol family 28, connection handler QW5641Handler. Two watch models share one handler with one server-number split.
-
-Verification marks: [HW] verified on real hardware through community captures, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified. No community hardware captures cover this family. All statements rest on decompiled artifacts alone unless marked otherwise.
-
-Offset convention: message arrays carry the feature opcode at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
-
-Shared transport, feature catalogue and connection-kind reference live in ../docs/. This file covers only what the family handler adds on top of those shared layers.
-
 ## Scope
 
-Family index 28 groups two models under the handler QW5641Handler. The model enum assigns both members the same family index, and the handler factory routes both to one implementation. [DEC]
+`QW5641Handler` handles 2 device entries at family index 28. [DEC]
 
-| Model | Advertised contain-name | Family index | Handler switch case | Marks |
-|---|---|---|---|---|
-| GBA_900 | GBA-900 | 28 | 110 | [DEC] |
-| GBA_950 | GBA-950 | 28 | 111 | [DEC] |
+The app enables All-Features access for every listed entry. [DEC]
 
-The advertised name carries the prefix "CASIO " before the contain-name, for example "CASIO GBA-900". [DEC] No hardware capture confirms the advertised name for either model. [?]
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `GBA_900` | `GBA-900` | 28 | 110 | [DEC] |
+| `GBA_950` | `GBA-950` | 28 | 111 | [DEC] |
 
 This family sets the always-connect flag. The always-connect flag sets this family apart from the part-time link families in this set. [DEC]
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 All feature access tunnels through two characteristics on the primary service 26eb000d-b012-49a8-b1f8-394fb2032b0f. [DEC]
 
-| Characteristic | UUID | Direction | Role | Marks |
-|---|---|---|---|---|
-| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Read request, one opcode byte | [DEC] |
-| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | both directions | Feature writes and all feature notifications | [DEC] |
-| Multiple read request | 26eb002e-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Packed read request, multiple mode | [DEC] |
-| Multiple all features | 26eb002f-b012-49a8-b1f8-394fb2032b0f | both directions | Packed responses, multiple mode | [DEC] |
+| Characteristic | UUID | Operation | Role | Evidence |
+| --- | --- | --- | --- | --- |
+| ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | GATT write without response | Read request, one opcode byte | [DEC] |
+| ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | Feature writes and all feature notifications | [DEC] |
+| MULTIPLE_ALL_REQ | 26eb002e-b012-49a8-b1f8-394fb2032b0f | GATT write without response | Packed read request, multiple mode | [DEC] |
+| MULTIPLE_ALL_FEAT | 26eb002f-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | Packed responses, multiple mode | [DEC] |
 | DRSP | 26eb0023-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer control | [DEC] |
 | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions | Bulk transfer payload | [DEC] |
 | NOTIFICATION | 26eb0030-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | Notification channel | [DEC] |
@@ -39,12 +33,12 @@ The tunnelling rules, error format, timeouts and CCC descriptor usage match the 
 
 ## Feature and opcode table
 
-Payload offsets exclude the opcode byte. Dir uses R for read, W for write and N for notify. Layouts come from the shared feature catalogue except where this family differs. [DEC]
+Payload offsets exclude the opcode byte. Operation uses R for read, W for write and N for notify. Layouts come from the shared feature catalogue except where this family differs. [DEC]
 
 ### Time and settings
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (0 = none, 1 = manual, 4 = timezone change, 8 = DST) | [DEC] |
 | 0x11 | BLE_SETTINGS | R/W | 14 bytes: alert bitfields at 0 to 2, value at 3, flags at 4, connection interval u16le at 5, slave latency u16le at 7, termination at 9 (0 = terminate, 3 = terminate and advertise again), availability confirmation at 10, auto-reconnect hour at 11 (bit 7 set means disabled), minute at 12, connecting period at 13 | [DEC] |
 | 0x13 | BASIC | R/W | Mandatory header 2 bytes: flags at 0 (0x01 = 24-hour display, 0x02 = button tone, 0x04 = auto light, 0x10 = power saving, 0x20 = beep, 0x40 = vibration), light duration at 1 (3 or 6 seconds) | [DEC] |
@@ -61,8 +55,8 @@ The alarm records span two feature IDs in this family. The client reads 0x15 the
 
 ### World time and DST
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x1D | DST_WATCH_STATE | R/W | 14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic. City value 0xFFFF marks an empty slot | [DEC] |
 | 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5. Two reads return the two slots | [DEC] |
 | 0x1F | CITY_NAME | R/W | Enabled in this family. Read takes a unit byte after the feature ID. Byte layout not recovered | [DEC][?] |
@@ -73,8 +67,8 @@ When multiple-packed mode is active the handler reads the DST watch state throug
 
 This family enables the notification manager and the sensor setting, which sets it apart from the other three families in this set. [DEC]
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x2F | SETTING_FOR_SENSOR | R/W | 5 bytes. Byte 4 holds the home and world sensor enable flags, bit 0 = home time, bit 1 = world time | [DEC] |
 | 0x3D | NOTIFICATION_MANAGER | R/W/N | Command byte at 0. Commands include 0 = start by user, 1 = start by waking up, 16 = pause by data transfer, 32 = stop by set off, 48 = read settings | [DEC] |
 | 0x40 | SETTING_FOR_RUN_MEASUREMENT | R/W | Layout not recovered | [DEC][?] |
@@ -84,8 +78,8 @@ This family enables the notification manager and the sensor setting, which sets 
 
 ### Identity and status
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x10 | BLE_FEATURES | R | Bytes 0 to 6 opaque. Byte 7 holds the connection kind | [DEC] |
 | 0x20 | VERSION_INFO | R | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
 | 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (2 = Android). A reconnect read must match the stored identifier | [DEC] |
@@ -139,8 +133,8 @@ Kind 128 skips the name write and enters the AirData update directly. [DEC]
 
 The connection kind arrives in BLE_FEATURES payload byte 7 on every connection. It selects the session shape before any other step. [DEC]
 
-| Kind | Name | Trigger | Family 28 handling | Marks |
-|---|---|---|---|---|
+| Kind | Name | Trigger | Family 28 handling | Evidence |
+| --- | --- | --- | --- | --- |
 | 0 | Pairing | first connect | full sequence | [DEC] |
 | 1 | Reconnect | phone-initiated reconnect | full sequence | [DEC] |
 | 2 | Find me | watch button | finish at once with find-me success | [DEC] |
@@ -161,8 +155,8 @@ Kinds 13 and 14 write the time through the current time manager feature 0x39 rat
 
 ### Branch behaviour by connection kind
 
-| Kind | Meaning | New connect | Second half entry | Session end | Marks |
-|---|---|---|---|---|---|
+| Kind | Meaning | New connect | Second-half entry | Session end | Evidence |
+| --- | --- | --- | --- | --- | --- |
 | 0 | Pairing | accepted | BLE_SETTINGS read and write | finish | [DEC] |
 | 1 | Reconnect | accepted | BLE_SETTINGS read and write | finish | [DEC] |
 | 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
@@ -179,6 +173,33 @@ Kinds 13 and 14 write the time through the current time manager feature 0x39 rat
 This family is an always-connect family. Kinds 9, 10, 12, 13 and 14 are the expected kinds on hardware rather than edge cases. [DEC][?]
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Enabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Enabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Enabled | [DEC] |
+| `isUseOver2AlmSetting` | Enabled | [DEC] |
+| `isEnableTmrSetting` | Disabled | [DEC] |
+| `isEnableProgramTmrSetting` | Enabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Enabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Enabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 The per-model capability flags in the decompiled artifacts evaluate against the family index or against single model constants. Every flag in this family evaluates identically for both models except the watch software server number. [DEC]
 
@@ -276,8 +297,8 @@ Bulk data moves through the DRSP control characteristic and the CONVOY data char
 
 ### Categories this family uses
 
-| Category | Data | Finish behaviour | Marks |
-|---|---|---|---|
+| Category | Data | Finish behaviour | Evidence |
+| --- | --- | --- | --- |
 | 0x05 | Usage statistics, version 10 layout, 102 bytes | reset-pending connections commit, kinds 9 and 10 abort with force, kinds 13 and 14 abort without force | [DEC] |
 | 0x00 | Split record, QW5641 variant | log receive on connect, finish behaviour not recovered | [DEC][?] |
 | 0x11 | Exercise record, QW5641 variant | log receive on connect, finish behaviour not recovered | [DEC][?] |
@@ -307,7 +328,11 @@ The watch software server number is the only flag value that splits the family. 
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
+
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 ### [DEC] from decompiled artifacts
 
@@ -324,10 +349,6 @@ The watch software server number is the only flag value that splits the family. 
 - QW5641-specific split and exercise data types in the transfer catalogue
 - AirData server model numbers for DST data, watch software and BLE firmware
 - Watch software server number split between the two models
-
-### [HW] from hardware captures
-
-No community hardware captures cover the GBA-900 or GBA-950. The community projects listed in ../docs/sources.md cover the F-B100W (family 32) and GBD-200 (family 22) only. [?]
 
 ### [?] open questions
 

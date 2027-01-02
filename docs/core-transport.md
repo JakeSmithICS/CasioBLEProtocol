@@ -1,6 +1,6 @@
 # Core transport
 
-This document covers the GATT layout, the All-Features tunnel, the DRSP and CONVOY bulk channels, MTU handling, and scan rules for Casio connected watches. Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified.
+This document covers the GATT layout, the All-Features tunnel, the DRSP and CONVOY bulk channels, MTU handling, and scan rules for Casio connected watches. See [Sources](sources.md) for the evidence marks.
 
 ## UUID construction rules
 
@@ -186,11 +186,11 @@ All-Features models route nearly every feature access through two characteristic
 | Read request | ALL_REQ | `26eb002c-b012-49a8-b1f8-394fb2032b0f` | no response |
 | Responses, writes, notifications | ALL_FEAT | `26eb002d-b012-49a8-b1f8-394fb2032b0f` | default, with response |
 
-A read starts with a write to ALL_REQ. The client writes the feature ID plus optional parameter bytes with write type no-response [DEC]. The watch answers with a notification on ALL_FEAT whose byte 0 repeats the feature ID. The remaining bytes carry the payload [DEC]. Community captures on F-B100W confirm this request and response pair [HW].
+A read starts with a write to ALL_REQ. The client writes the feature ID plus optional parameter bytes with write type no-response [DEC]. ALL_FEAT notifies the response. Its first byte repeats the feature ID, followed by the payload [DEC]. Community captures on F-B100W confirm this request and response pair [HW: F-B100W].
 
 A write goes to ALL_FEAT with write type default. The message holds the feature ID at byte 0 followed by the payload [DEC]. The client caps the total message at 20 bytes including the feature ID, so one write carries at most 19 payload bytes [DEC].
 
-An error arrives as a notification on ALL_FEAT with byte 0 set to 0xFF. Byte 1 carries the status code [DEC]. Community captures on F-B100W confirm the 0xFF error notification [HW]. The decompiled status values are [DEC]:
+An error arrives as a notification on ALL_FEAT with byte 0 set to 0xFF. Byte 1 carries the status code [DEC]. Community captures on F-B100W confirm the 0xFF error notification [HW: F-B100W]. The decompiled status values are [DEC]:
 
 | Status | Meaning |
 |---|---|
@@ -200,7 +200,8 @@ An error arrives as a notification on ALL_FEAT with byte 0 set to 0xFF. Byte 1 c
 | 130 | Move-hand error |
 | 240 | Correct-state error |
 | 241 | Move-hand error, legacy |
-| 4097 | Reconnect required |
+
+The app also uses internal reconnect status 4097. That value belongs to the client state machine. [DEC]
 
 Requests execute one at a time on a single queue. Each request waits up to 10 s and reports status 6 on timeout [DEC]. A notification whose feature ID does not match the outstanding request is delivered as an unsolicited change [DEC]. A notification that arrives before the write response for the same feature ID is buffered and delivered after it [DEC].
 
@@ -230,7 +231,7 @@ DRSP at `26eb0023-b012-49a8-b1f8-394fb2032b0f` carries transfer control messages
 | Format | Length | Layout | Verified use |
 |---|---|---|---|
 | Short | 2 bytes | command, category | usage not confirmed [?] |
-| Length | 5 bytes | command, category, length LE24 | exercise category 0x11 [DEC] [HW] |
+| Length | 5 bytes | command, category, length LE24 | exercise category 0x11 [DEC] [HW: F-B100W] |
 | Length and unit | 7 bytes | command, category, length LE24, unit LE16 | operation log category 0x32 [DEC] |
 | Dual length | 10 bytes | command, category, value LE32, value LE32 | GPS log categories 0x0E to 0x10 [DEC] |
 | Lifelog | 7 bytes | command, category 0x2E, sector id, length LE32 | QW3515 lifelog [DEC] |
@@ -264,7 +265,7 @@ Commands 0x07 and 0x08 appear only in the lifelog format [DEC].
 | 0x32 | Operation log |
 | 0x38 | Dive log, version 2 |
 
-The category table comes from the decompiled transfer type catalogue [DEC]. Only category 0x11 is confirmed on hardware, on F-B100W [HW].
+The category table comes from the decompiled transfer type catalogue [DEC]. Published captures cover the F-B100W exercise transfer and GBD-200 step and sport transfers. Category 0x11 carries different records on those models. [HW: F-B100W][HW: GBD-200]
 
 ### CONVOY data kinds
 
@@ -285,7 +286,7 @@ Start state reasons in kind 0x00 messages are: 1 low battery, 2 low temperature,
 
 ### Generic bulk transaction
 
-The exercise transfer on category 0x11 runs as follows [DEC]. Community captures on F-B100W confirm the same sequence [HW]:
+The exercise transfer on category 0x11 runs as follows [DEC]. Community captures on F-B100W confirm the same sequence [HW: F-B100W]:
 
 1. The client enables DRSP and CONVOY notifications through their CCC descriptors.
 2. The client writes a 5-byte request `00 11 <length LE24>` to DRSP. The length field is 0 for exercise types, and the watch announces the real total length in its response.
@@ -339,7 +340,7 @@ The decompiled Java code contains no explicit MTU request call [DEC]. Any negoti
 | Watch condition feature 0x28 | payload bytes 4 to 5, little-endian |
 | CONVOY current parameter 2, kind 0x06 | message bytes 1 to 2, little-endian |
 
-The multiple-packed tunnel mode requires an MTU of at least 185 bytes [DEC]. Community implementations request an MTU of 512 on F-B100W [HW]. The watch condition payload also carries battery level at byte 0, signed temperature at byte 1, flash status bits at byte 2, an ephemeris request flag at byte 3, log data status at byte 6, modified flags at byte 7, and lifelog status at byte 8 [DEC].
+The multiple-packed tunnel mode requires an MTU of at least 185 bytes [DEC]. Community implementations request an MTU of 512 on F-B100W [HW: F-B100W]. The watch condition payload also carries battery level at byte 0, signed temperature at byte 1, flash status bits at byte 2, an ephemeris request flag at byte 3, log data status at byte 6, modified flags at byte 7, and lifelog status at byte 8 [DEC].
 
 ## Scan and advertising name rules
 
@@ -355,6 +356,6 @@ On HarmonyOS devices the client scans without filters [DEC].
 A scan result passes the name gate in two stages [DEC]:
 
 1. The client strips null characters from the advertised name and compares it case-insensitively against `CASIO ` plus each entry of a configured model list.
-2. The name must then resolve to a known model. The lookup strips the `CASIO ` prefix and tests model contain-names by case-sensitive substring match, longest contain-name first.
+2. The name must then resolve to a known model. The lookup strips the `CASIO ` prefix and tests model contain-names by case-sensitive substring match, the length of each enum entry’s first contain-name, longest first.
 
-Community captures confirm the advertised name `CASIO F-B100W` on that model [HW]. The scan restarts on a timer: 2 s after the request, then every 30 s when background connection is enabled or every 10 s otherwise [DEC].
+Community captures confirm the advertised name `CASIO F-B100W` on that model [HW: F-B100W]. The scan restarts on a timer: 2 s after the request, then every 30 s when background connection is enabled or every 10 s otherwise [DEC].

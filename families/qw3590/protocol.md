@@ -2,26 +2,28 @@
 
 ## Scope
 
-Family index 36 covers one model, DW_GH5600, with advertised contain-name "DW-GH5600". The dispatch mapping routes switch case 138 to the handler QW3590Handler [DEC]. The handler extends the shared all-features base handler, so the first half of the connect sequence is common with families 14 and 37 and only the second half is family-specific [DEC].
+`QW3590Handler` handles 1 device entry at family index 36. [DEC]
 
-Offset convention: feature message arrays carry the feature opcode at index 0. Payload offsets in tables exclude that byte, so message byte = payload offset + 1. Multi-byte integers are little-endian unless a table says otherwise.
+The app enables All-Features access for every listed entry. [DEC]
 
-| Model enum | Advertised contain-name | Family index | Handler switch case | Marks |
-|---|---|---|---|---|
-| DW_GH5600 | DW-GH5600 | 36 | 138 | [DEC] |
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `DW_GH5600` | `DW-GH5600` | 36 | 138 | [DEC] |
 
-The advertised name carries the prefix "CASIO " before the contain-name, giving "CASIO DW-GH5600" [DEC]. The model sits in the same hardware generation as the family 22 models GBD-H2000, DW-H5600, GM-H5600, GPR-H1000 and GBX-H5600: many capability flags list those models together with DW_GH5600 by name [DEC]. The model is an always-connect GPS watch with lifelog, swim and notification-manager support [DEC].
+The handler extends the shared all-features base handler, so the first half of the connect sequence is common with families 14 and 37 and only the second half is family-specific [DEC].
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 The table lists the services and characteristics this family's connect flow touches. The full discovered database on a real watch is unverified [?].
 
-| Service | Service UUID | Characteristic | Characteristic UUID | Direction | Marks |
-|---|---|---|---|---|---|
-| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | [DEC] |
-| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | both directions, write and notify | [DEC] |
-| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | MULTIPLE_ALL_REQ | 26eb002e-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | [DEC] |
-| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | MULTIPLE_ALL_FEAT | 26eb002f-b012-49a8-b1f8-394fb2032b0f | both directions, write and notify | [DEC] |
+| Service | Service UUID | Characteristic | UUID | Operation | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | GATT write without response | [DEC] |
+| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | [DEC] |
+| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | MULTIPLE_ALL_REQ | 26eb002e-b012-49a8-b1f8-394fb2032b0f | GATT write without response | [DEC] |
+| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | MULTIPLE_ALL_FEAT | 26eb002f-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | [DEC] |
 | Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | DRSP | 26eb0023-b012-49a8-b1f8-394fb2032b0f | both directions, write and notify | [DEC] |
 | Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | CONVOY | 26eb0024-b012-49a8-b1f8-394fb2032b0f | both directions, write and notify | [DEC] |
 | Casio current time | 26eb0002-b012-49a8-b1f8-394fb2032b0f | CURRENT_TIME | 00002a2b-0000-1000-8000-00805f9b34fb | phone to watch, write | [DEC] |
@@ -31,18 +33,18 @@ The multiple-packed flag is true for this model, so the multiple channel activat
 
 ### All-features tunnelling
 
-The model flag for all-features tunnelling is set [DEC]. A read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0. A write sends opcode plus payload to ALL_FEAT with at most 20 bytes total. A notification whose first byte is 0xFF signals an error with the status in byte 1. Requests are serialised on one queue with a 10 second timeout each [DEC]. The multiple-packed variant packs several class reads into one request on MULTIPLE_ALL_REQ: byte 0 holds the request count, then each entry holds a class byte followed by its option bytes, with a 0x00 placeholder when no option exists [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW].
+The model flag for all-features tunnelling is set [DEC]. A read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0. A write sends opcode plus payload to ALL_FEAT with at most 20 bytes total. A notification whose first byte is 0xFF signals an error with the status in byte 1. Requests are serialised on one queue with a 10 second timeout each [DEC]. The multiple-packed variant packs several class reads into one request on MULTIPLE_ALL_REQ: byte 0 holds the request count, then each entry holds a class byte followed by its option bytes, with a 0x00 placeholder when no option exists [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW: F-B100W][HW: GBD-200].
 
 One pairing-related quirk exists in the CCC step: on Android 12 and later, models with the Nordic BLE firmware flag skip the ALL_FEAT CCC write unless the watch is already bonded [DEC]. This model carries that flag, so the skip applies to it [DEC].
 
 ## Feature and opcode table
 
-Dir uses R for read, W for write and N for notify. Payload offsets exclude the opcode byte.
+Operation uses R for read, W for write and N for notify. Payload offsets exclude the opcode byte.
 
 ### Time and settings
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x09 | CURRENT_TIME | W | 10 bytes: year u16le at 0, month at 2, day at 3, hour at 4, minute at 5, second at 6, weekday at 7 (1 = Monday to 7 = Sunday), fraction at 8 (milliseconds x 256 / 1000), reason at 9 (1 = manual write from the connect flow) | [DEC] |
 | 0x11 | BLE_SETTINGS | R/W | Alert bitfields at 0 to 2, value at 3, flags at 4, auto-reconnect hour at 11 (bit 7 set means disabled), auto-reconnect minute at 12, connecting period at 13 | [DEC] |
 | 0x13 | BASIC | R/W | Layout shared with other all-features families, not decoded for this model [?] | [DEC][?] |
@@ -58,19 +60,19 @@ On connect the client rewrites BLE_SETTINGS as follows [DEC]. The always-connect
 
 ### World time and DST
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x1D | DST_WATCH_STATE | R/W | 14 bytes: home watch number at 0, world watch number at 1, home DST state at 2, world DST state at 3, city numbers u16le at 4, 6, 8, 10 and 12. State bits: 0x01 = DST on, 0x02 = automatic. City value 0xFFFF marks an empty slot | [DEC] |
 | 0x1E | DST_SETTING | R/W | 6 bytes: unit at 0 (0 = home, 1 = world), city number u16le at 1, UTC offset at 3 in 15-minute units (signed), DST offset at 4 in 15-minute units, rule identifier at 5 | [DEC] |
 | 0x1F | CITY_NAME | R/W | City name access flag is true. Layout not decoded here [?] | [DEC][?] |
 | 0x24 | LOCATION_AND_RADIO_INFORMATION | R/W | GPS position and radio data. Layout not decoded here [?] | [DEC][?] |
 
-The DST layouts above match the shared all-features layout documented with hardware captures in the qw3552 family map (trrrst-watch project, F-B100W) [HW]. Whether this model's firmware uses the identical layout is unverified [?].
+The DST layouts above match the shared all-features layout documented with hardware captures in the qw3552 family map (trrrst-watch project, F-B100W) [HW: F-B100W]. Whether this model's firmware uses the identical layout is unverified [?].
 
 ### Identity and status
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x10 | BLE_FEATURES | R | Bytes 0 to 6 opaque, byte 7 holds the connection kind | [DEC] |
 | 0x20 | VERSION_INFO | R | DST data version at 0, DST identifier at 1, protected watch software at 2, rewritable watch software at 3, map at 4, timezone table at 5, Sony firmware at 7 and 8, Casio firmware at 9, BLE firmware version at 12, BLE additional info at 13 and 14, sub watch software at 16, swim firmware at 18 | [DEC] |
 | 0x22 | APP_INFO | R/W | 11 bytes: 10 identifier bytes plus OS byte at 10 (value 2). A reconnect read must match the stored identifier | [DEC] |
@@ -132,8 +134,8 @@ Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 3. Kind 128
 
 ### Branch behaviour by connection kind
 
-| Kind | Meaning | New connect | Second half entry | Session end | Marks |
-|---|---|---|---|---|---|
+| Kind | Meaning | New connect | Second-half entry | Session end | Evidence |
+| --- | --- | --- | --- | --- | --- |
 | 0 | Pairing | accepted | step 1 | finish after time write | [DEC] |
 | 1 | Reconnect | accepted | step 1 | finish after time write | [DEC] |
 | 2 | Find me | rejected | finishes at once with find-me success | immediate | [DEC] |
@@ -149,6 +151,33 @@ Kinds 0, 1, 5, 9 and 10 enter at step 1. Kinds 3 and 4 enter at step 3. Kind 128
 Kinds 6, 7, 8, 11 and 17 select dedicated tasks in the shared base handler [DEC]. Kinds 13 and 14 route to the always-connect time update in this handler, and the connection server layer writes GPS lifelog data for them because the lifelog write flag is true [DEC][?].
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Enabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Enabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Enabled | [DEC] |
+| `isUseOver2AlmSetting` | Enabled | [DEC] |
+| `isEnableTmrSetting` | Disabled | [DEC] |
+| `isEnableProgramTmrSetting` | Enabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Enabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Enabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Enabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Enabled | [DEC] |
 
 One model exists in this family, so each flag has a single evaluated value. All evaluations come from the per-model capability flags in the decompiled artifacts [DEC].
 
@@ -335,18 +364,18 @@ The DRSP request packet from the phone is 5 bytes: command at 0 (0 = start, 3 = 
 
 Bulk data moves through the DRSP control characteristic 26eb0023-b012-49a8-b1f8-394fb2032b0f and the CONVOY data characteristic 26eb0024-b012-49a8-b1f8-394fb2032b0f [DEC].
 
-CONVOY notifications carry raw payload blocks which the receiver concatenates until the announced length arrives [DEC]. A two-byte CONVOY notification with bytes 03 00 cancels the transfer [DEC]. The DRSP write timeout sits at 20 seconds [DEC]. Transfer types with the data-size-on-receive flag arrive XOR-inverted with a u16le length prefix in the first two bytes [DEC]. The same mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes [HW].
+CONVOY notifications carry raw payload blocks which the receiver concatenates until the announced length arrives [DEC]. A two-byte CONVOY notification with bytes 03 00 cancels the transfer [DEC]. The DRSP write timeout sits at 20 seconds [DEC]. Transfer types with the data-size-on-receive flag arrive XOR-inverted with a u16le length prefix in the first two bytes [DEC]. The same mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes [HW: F-B100W][HW: GBD-200].
 
 ### Transfers this family runs
 
-| Transfer | DRSP category | Direction | Marks |
-|---|---|---|---|
+| Transfer | DRSP category | Operation | Evidence |
+| --- | --- | --- | --- |
 | QW3515-generation lifelog | 0x2E sector format | watch to phone | [DEC][?] |
 | GPS lifelog write on kinds 13 and 14 | not recovered [?] | phone to watch | [DEC][?] |
 
 The usage-statistics type (version 3 layout, category 0x05, 272 bytes) exists in the transfer type table for this model, but the handler starts no such transfer in the connect flow [DEC][?].
 
-The lifelog receive runs in the connection server layer when the watch-condition log-data status says data is waiting [DEC]. The QW3515 lifelog sector format uses a 7-byte DRSP packet with command, category 0x2E, sector identifier and total length u32le [DEC]. The sector payload layout is not recovered from the artifacts [?]. The dakk protocol notes document a related log format for the GBD-200, a different model in the same generation, but do not cover this model [HW][?]. No CRC polynomial is present in the decompiled Casio software artifacts for these transfers [?].
+The lifelog receive runs in the connection server layer when the watch-condition log-data status says data is waiting [DEC]. The QW3515 lifelog sector format uses a 7-byte DRSP packet with command, category 0x2E, sector identifier and total length u32le [DEC]. The sector payload layout is not recovered from the artifacts [?]. The dakk protocol notes document a related log format for the GBD-200, a different model in the same generation, but do not cover this model [HW: GBD-200][?]. No CRC polynomial is present in the decompiled Casio software artifacts for these transfers [?].
 
 ## Bond behaviour
 
@@ -358,13 +387,11 @@ The family has one model, so there are no intra-family differences. Dispatch cas
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
+This review found no direct hardware evidence for the entries in this report. [?]
 
-[DEC] items: the model-to-family mapping, the dispatch case, the two-half connect sequence with all branch points, the BLE_SETTINGS rewrite bytes, the connection-parameter-manager rewrite bytes, the CURRENT_TIME payload, the APP_INFO payload, the WATCH_COND offsets, the VERSION_INFO offsets, every capability flag value, the update-server table entries, the CCC skip quirk.
-
-[HW] items: none for this model. The all-features tunnel and the DRSP/CONVOY mechanism were captured on other families' hardware only (trrrst-watch on F-B100W, dakk protocol notes on GBD-200) [HW]. The DST_WATCH_STATE and DST_SETTING layouts were captured on F-B100W hardware and are cited from the qw3552 family map [HW].
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 [?] items: every payload layout marked not decoded above, the MODULE_ID value, the battery raw scale, the lifelog sector payload layout, the GPS lifelog write content, whether the usage-statistics transfer runs on this model, the exact behaviour of the create-bond flag in the connection client layer, and whether a real watch demands bonding.
 

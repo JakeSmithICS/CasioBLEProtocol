@@ -1,6 +1,6 @@
 # CasioBLEProtocol
 
-Reference for the Bluetooth Low Energy protocol used by Casio connected watches. Independent research, not affiliated with Casio. See Status for coverage.
+Reference for the Bluetooth Low Energy protocol used by Casio connected watches. Independent research. Coverage varies by watch model and operation.
 
 ## Repository layout
 
@@ -19,7 +19,7 @@ Reference for the Bluetooth Low Energy protocol used by Casio connected watches.
         └── protocol.md       handshake, features, payloads, capability flags
 ```
 
-Watches in the same family share a connection handler and speak almost the same protocol. The family documents mirror that grouping.
+The reports group devices by the app’s primary connection handler. A shared handler can take different paths for different models. One report records an enum entry with no handler.
 
 ## Find your watch
 
@@ -29,24 +29,25 @@ Open [families/INDEX.md](families/INDEX.md) and search for the model name, for e
 
 - Message arrays include the feature opcode at index 0. A payload offset of N in a layout table means message byte N + 1.
 - Multi-byte integers are little-endian unless stated otherwise.
-- Verification marks: [HW] verified on real hardware, [DEC] from decompiled Casio software artifacts, [?] inferred or unverified on the specific model.
+- Use [DEC] for app behaviour, [HW: model] for model-specific hardware evidence and [?] for unresolved claims.
 
-## How to contribute
+## Contributions
 
 Hardware captures are the contribution this project needs most. Most family maps rest on decompiled artifacts alone and list what still needs verifying on a real watch. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to capture and submit one.
 
-## Status
+## Coverage
 
-| Area | State |
-|---|---|
-| Model index, 141 models to 34 handlers | complete |
-| Family protocol maps, all 34 families | complete, one standard template |
-| Core transport documents | complete |
-| Feature catalogue, 89 feature IDs | complete |
-| Project wiki, one page per watch model | complete, 141 pages |
-| F-B100W family (family 32, QW3552) | complete, hardware-verified |
+| Area | Coverage |
+| --- | --- |
+| Device index | 141 app entries, 140 factory cases and 34 primary handlers |
+| Protocol reports | 34 handler reports and one GBA-400 report with no handler in this app build |
+| App sources | CASIO WATCHES 4.7.0 for Android |
+| Hardware evidence reviewed | Selected F-B100W and GBD-200 exchanges |
+| Wiki | 141 device pages linked to their reports |
 
-Hardware captures exist for the F-B100W (family 32) and the GBD-200 (family 22). Every other family map rests on decompiled artifacts alone and lists its outstanding hardware verification in its Verification status section.
+Read the Verification status section in a report before applying a wire layout to another model. Run the report check after editing the template, index or reports.
+
+    python3 tools/check_reports.py
 
 ## Provenance
 
@@ -54,4 +55,4 @@ See [docs/sources.md](docs/sources.md). Protocol knowledge is drawn from decompi
 
 ## Licence
 
-Documentation is provided as a research reference. Protocol knowledge itself is not copyrightable, but the written documents are copyright their contributors. Credit the sources listed in `docs/sources.md` when you reuse this material.
+The documentation is a research reference. The contributors retain copyright in the written documents. Credit the sources in [docs/sources.md](docs/sources.md) when you reuse this material.

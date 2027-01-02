@@ -2,42 +2,50 @@
 
 ## Scope
 
-Family index 11 covers one model, MODID_TEST_5501, with advertised contain-name "MODID TEST 5501". The dispatch mapping routes switch case 20 to the handler ModidTest5501Handler [DEC]. The handler extends the base configuration handler directly and runs a short fixed read sequence. It does not use the shared all-features base handler that families 14, 36 and 37 use, and it reads no connection kind [DEC].
+`ModidTest5501Handler` handles 1 device entry at family index 11. [DEC]
 
-| Model enum | Advertised contain-name | Family index | Handler switch case | Marks |
-|---|---|---|---|---|
-| MODID_TEST_5501 | MODID TEST 5501 | 11 | 20 | [DEC] |
+The app enables All-Features access for every listed entry. [DEC]
 
-The advertised name carries the prefix "CASIO " before the contain-name, giving "CASIO MODID TEST 5501" [DEC]. The model name reads as an internal module-identification test target. The artifacts hold no product documentation for it, and no real watch with this name has been seen in community captures [?].
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `MODID_TEST_5501` | `MODID TEST 5501` | 11 | 20 | [DEC] |
+
+The handler extends the base configuration handler directly and runs a short fixed read sequence.
+
+It does not use the shared all-features base handler that families 14, 36 and 37 use, and it reads no connection kind [DEC].
 
 The handler requires one primary service, the Casio watch features service 26eb000d-b012-49a8-b1f8-394fb2032b0f. The configuration fails when that service is missing from the discovered GATT database [DEC].
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 The table lists the services and characteristics this family's connect flow touches. The full discovered database on a real watch is unverified [?].
 
-| Service | Service UUID | Characteristic | Characteristic UUID | Direction | Marks |
-|---|---|---|---|---|---|
-| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | phone to watch, write | [DEC] |
-| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | both directions, write and notify | [DEC] |
+| Service | Service UUID | Characteristic | UUID | Operation | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | ALL_REQ | 26eb002c-b012-49a8-b1f8-394fb2032b0f | GATT write without response | [DEC] |
+| Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | ALL_FEAT | 26eb002d-b012-49a8-b1f8-394fb2032b0f | GATT write with response and notification | [DEC] |
 | Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | VERSION_INFO | 26eb0028-b012-49a8-b1f8-394fb2032b0f | read, direct path only | [DEC] |
 | Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | MODULE_ID | ffffff26-0000-1000-8000-00805f9b34fb | read, direct path only | [DEC][?] |
 | Casio watch features | 26eb000d-b012-49a8-b1f8-394fb2032b0f | KISYU_DATA_INFORMATION | ffffff27-0000-1000-8000-00805f9b34fb | read, direct path only | [DEC][?] |
-| Generic access | 00001800-0000-1000-8000-00805f9b34fb | Device name | 00002a00-0000-1000-8000-00805f9b34fb | read | [DEC] |
+| Generic access | 00001800-0000-1000-8000-00805f9b34fb | Device name | 00002a00-0000-1000-8000-00805f9b34fb | R | [DEC] |
 | CCC descriptor | 00002902-0000-1000-8000-00805f9b34fb | written on ALL_FEAT | value 01 00 enables notifications | phone to watch, write | [DEC] |
 
 The UUID constructor in the artifacts formats negative prefix values into the standard Bluetooth base UUID, which produces the ffffff26 and ffffff27 forms above. Whether a watch exposes those dedicated characteristics is unverified [?]. The expected access path is the all-features tunnel below [DEC].
 
 ### All-features tunnelling
 
-The model flag for all-features tunnelling is set, because family index 11 sorts after the tunnelling threshold in the model enum [DEC]. When the discovered GATT database contains the ALL_FEAT characteristic, the connection layer creates the tunnelling server and every feature read or write with a class identifier goes through it [DEC]: a read writes the opcode byte to ALL_REQ and the answer arrives as an ALL_FEAT notification with the same opcode at index 0, a write sends opcode plus payload to ALL_FEAT with at most 20 bytes total, and a notification whose first byte is 0xFF signals an error with the status in byte 1 [DEC]. Requests are serialised on one queue with a 10 second timeout each [DEC]. The same tunnel mechanism was captured on F-B100W hardware by the trrrst-watch project and on GBD-200 hardware in the dakk protocol notes, both other families [HW]. When the watch lacks the ALL_FEAT characteristic, reads fall back to the dedicated characteristics listed above [DEC][?].
+The app enables All-Features access for family index 11. If service discovery finds ALL_FEAT, the app creates the tunnel and uses it for feature-ID requests. [DEC]
+
+The client writes the opcode to ALL_REQ and receives a notification on ALL_FEAT. It queues requests with a 10-second timeout. Dedicated reads are the app fallback when discovery does not find ALL_FEAT. Device-side behaviour for this test entry remains open. [DEC][?]
 
 ## Feature and opcode table
 
-Dir uses R for read, W for write and N for notify. Payload offsets exclude the opcode byte.
+Operation uses R for read, W for write and N for notify. Payload offsets exclude the opcode byte.
 
-| ID | Name | Dir | Payload layout | Marks |
-|---|---|---|---|---|
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x20 | VERSION_INFO | R | Version bytes, offsets listed in the payload layouts section | [DEC] |
 | 0x26 | MODULE_ID | R | Module identifier as a hex string | [DEC] |
 | 0x27 | KISYU_DATA_INFORMATION | R | Layout not recovered [?] | [DEC][?] |
@@ -67,6 +75,33 @@ On a successful configuration the connection client schedules a terminate task 2
 This family reads no connection kind and the connect sequence has no kind branching [DEC].
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Disabled | [DEC] |
+| `isUseOver2AlmSetting` | Disabled | [DEC] |
+| `isEnableTmrSetting` | Disabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Disabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 One model exists in this family, so each flag has a single evaluated value. All evaluations come from the per-model capability flags in the decompiled artifacts [DEC].
 
@@ -246,8 +281,8 @@ Offset convention: feature message arrays carry the feature opcode at index 0. P
 
 ### VERSION_INFO payload offsets
 
-| Offset | Field | Marks |
-|---|---|---|
+| Offset | Field | Evidence |
+| --- | --- | --- |
 | 0 | DST data version | [DEC] |
 | 1 | DST identifier | [DEC] |
 | 2 | Protected watch software version | [DEC] |
@@ -267,7 +302,7 @@ Most of these fields are meaningless for this model, because every firmware and 
 
 The connect flow starts no bulk transfer. The handler never touches the DRSP characteristic 26eb0023-b012-49a8-b1f8-394fb2032b0f or the CONVOY characteristic 26eb0024-b012-49a8-b1f8-394fb2032b0f [DEC]. The model's usage-statistics type exists in the transfer type table (category 0x05, version 2 layout, 242 bytes) but no code path in this handler starts it [DEC][?].
 
-The generic bulk transfer mechanism is documented in the qw3552 and qw3475 family maps. Community captures on F-B100W hardware (trrrst-watch project) and GBD-200 hardware (dakk protocol notes) confirm the DRSP command packet, the CONVOY data channel and the commit and abort commands for those families [HW]. Whether this model's firmware implements the same mechanism is unverified [?].
+The generic bulk transfer mechanism is documented in the qw3552 and qw3475 family maps. Community captures on F-B100W hardware (trrrst-watch project) and GBD-200 hardware (dakk protocol notes) confirm the DRSP command packet, the CONVOY data channel and the commit and abort commands for those families [HW: F-B100W][HW: GBD-200]. Whether this model's firmware implements the same mechanism is unverified [?].
 
 ## Bond behaviour
 
@@ -279,13 +314,11 @@ The family has one model, so there are no intra-family differences. The handler 
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] verified on real hardware through community captures, [?] inferred or unverified. No community captures exist for this model. Where a shared mechanism was captured on another family's hardware, the citation names the project and the model.
+This review found no direct hardware evidence for the entries in this report. [?]
 
-[DEC] items: the model-to-family mapping, the dispatch case, the handler structure, the six-step connect sequence, the terminate task, the tunnelling mechanism, every capability flag value, the VERSION_INFO offsets, the APP_INFO-free and time-write-free flow.
-
-[HW] items: none for this model. The all-features tunnel and the DRSP/CONVOY mechanism were captured on other families' hardware only (trrrst-watch on F-B100W, dakk protocol notes on GBD-200) [HW].
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 [?] items: whether a real MODID TEST 5501 watch exists and exposes the expected GATT database, the KISYU_DATA_INFORMATION payload layout, the MODULE_ID payload value, whether the watch honours the 0xFF terminate write, whether the dedicated ffffff26 and ffffff27 characteristics exist, and whether the system demands bonding.
 

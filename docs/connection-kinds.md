@@ -1,10 +1,10 @@
 # Connection kinds
 
-This document covers the connection-kind byte in the BLE features value and the session shape each kind triggers in the decompiled connection handlers. Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] inferred or unverified.
+This document covers the connection-kind byte in the BLE features value and the session shape each kind triggers in the decompiled connection handlers. See [Sources](sources.md) for the evidence marks.
 
 ## The kind byte
 
-Every session reads the BLE features feature (class 0x10) early and takes the connection kind from byte index 7 of its payload [DEC]. That is message byte 8 when the tunnel class byte is included [DEC]. The client reads the byte as unsigned. A payload shorter than 8 bytes reports kind 0 [DEC]. The kind byte selects the whole session shape, and community captures on F-B100W confirm the read happens on every connection [HW].
+Handlers that read BLE_FEATURES take the unsigned kind from payload offset 7. That is message byte 8 in a tunnel response. The client uses kind 0 for a payload shorter than eight bytes. Legacy direct handlers and the MODID TEST 5501 configuration path vary. The model’s report identifies which path applies. [DEC]
 
 ## Kind values
 
@@ -32,7 +32,7 @@ The decompiled constants define the following kinds [DEC]:
 | -2 | Location point | Internal mark set by a location indicator command |
 | -3 | Auto time, not part-time | Internal mark set when a session ends after a time write |
 
-Kinds -2 and -3 are written by the client itself, not read from the watch [DEC]. The scheduled auto time adjustment runs four times per day from a configurable base time, default 00:30, which gives 00:30, 06:30, 12:30, and 18:30 [DEC]. Community captures on F-B100W confirm the default schedule [HW].
+Kinds -2 and -3 are written by the client itself, not read from the watch [DEC]. The app returns one time adjustment per day for model indices below 7 and four from index 7. The F-B100W documentation lists a four-event schedule from 00:30. See the [module 3589 operation guide](https://support.casio.com/global/en/wat/manual/3589_en/UQIDSYrbwikdka.html). [DEC]
 
 ## New connect gating
 
@@ -90,11 +90,11 @@ These kinds run the complete configuration session. The family 32 handler shows 
 
 ### Kinds 2 and 11: find me
 
-Kind 2 ends the configuration session immediately with a find-me success result [DEC]. The phone-side alert runs outside the configuration flow [DEC]. Community captures on F-B100W show the request arrive as a tunnel notification for class 0x0A carrying alert level 0x02 (high) [HW]. Kind 11 waits for the alert exchange to complete and then finishes [DEC].
+Kind 2 ends the configuration session immediately with a find-me success result [DEC]. The phone-side alert runs outside the configuration flow [DEC]. Community captures on F-B100W show the request arrive as a tunnel notification for class 0x0A carrying alert level 0x02 (high) [HW: F-B100W]. Kind 11 waits for the alert exchange to complete and then finishes [DEC].
 
 ### Kinds 3 and 4: time session
 
-These kinds skip the settings read and enter the connect task at its post-settings entry point [DEC]. In the family 32 handler the time write uses no-response mode for kinds 3 and 4, and the session ends with success-and-disconnect instead of the usual 1 s wait [DEC]. Kind 3 also records an auto-connect history entry with the adjustment time [DEC]. On always-connect families, kinds 13 and 14 write the time through the current time manager feature (class 0x39) instead [DEC]. Community captures on F-B100W show the watch disconnecting itself about 7 s after the time write, and hanging up after roughly 6 to 20 s when no time arrives [HW].
+These kinds skip the settings read and enter the next phase [DEC]. In the family 32 handler the time write uses no-response mode for kinds 3 and 4, and the session ends with success-and-disconnect instead of the usual 1 s wait [DEC]. Kind 3 also records an auto-connect history entry with the adjustment time [DEC]. On always-connect families, kinds 13 and 14 write the time through the current time manager feature (class 0x39) instead [DEC]. Community captures on F-B100W show the watch disconnecting itself about 7 s after the time write, and hanging up after roughly 6 to 20 s when no time arrives [HW: F-B100W].
 
 ### Kind 5: return setting
 

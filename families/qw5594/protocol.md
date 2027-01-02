@@ -2,19 +2,23 @@
 
 ## Scope
 
-Protocol map for the QW5594Handler family of Casio connected watches, family index 17.
+`QW5594Handler` handles 5 device entries at family index 17. [DEC]
+
+The app enables All-Features access for every listed entry. [DEC]
+
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `GMC_B100` | `GMC-B100` | 17 | 57 | [DEC] |
+| `GG_B100` | `GG-B100` | 17 | 58 | [DEC] |
+| `GG_B100X` | `GG-B100X` | 17 | 59 | [DEC] |
+| `PRT_B50` | `PRT-B50` | 17 | 60 | [DEC] |
+| `GR_B200` | `GR-B200` | 17 | 61 | [DEC] |
 
 Five models share family index 17 and one connection handler, QW5594Handler, reached by dispatch cases 57 to 61. [DEC]
 
-| Model | Contain-name | Family index | Dispatch case |
-|---|---|---|---|
-| GMC_B100 | GMC-B100 | 17 | 57 |
-| GG_B100 | GG-B100 | 17 | 58 |
-| GG_B100X | GG-B100X | 17 | 59 |
-| PRT_B50 | PRT-B50 | 17 | 60 |
-| GR_B200 | GR-B200 | 17 | 61 |
-
 The model lookup strips a CASIO prefix from the advertised name and then matches the contain-names above. [DEC] The exact advertised strings for these five models are unverified. [?]
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
@@ -24,23 +28,23 @@ All feature access tunnels through the watch features service 26eb000d-b012-49a8
 
 This family reads or writes 15 feature IDs through the All Features tunnel and runs three bulk transfer categories. No community captures exist for this family, so every layout in this document is [DEC] or [?]. [DEC]
 
-| ID | Name | Direction | Used in | Mark |
-|---|---|---|---|---|
-| 0x09 | CURRENT_TIME | Write | Second half step 13 | [DEC] |
-| 0x10 | BLE_FEATURES | Read | Kind read, both halves | [DEC] |
-| 0x11 | BLE_SETTINGS | Read, write | Second half step 1 | [DEC] |
-| 0x1D | DST_WATCH_STATE | Read, write | Second half steps 7, 8 | [DEC] |
-| 0x1E | DST_SETTING | Read, write | Second half steps 9, 10 | [DEC] |
-| 0x1F | CITY_NAME | Read, write | Second half step 10 | [DEC] |
-| 0x20 | VERSION_INFO | Read | Second half step 6 | [DEC] |
-| 0x22 | APP_INFO | Read, write | First half | [DEC] |
-| 0x23 | WATCH_NAME | Read, write | First half | [DEC] |
-| 0x24 | LOCATION_AND_RADIO_INFORMATION | Write | Second half step 10 | [DEC] |
-| 0x28 | WATCH_COND | Read | Second half step 6 | [DEC] |
-| 0x2F | SETTING_FOR_SENSOR | Read, write | Second half step 10 | [DEC] |
-| 0x36 | CORRECT_SENSOR | Write | Second half step 12 | [DEC] |
-| 0x37 | MISSION_LOG | Read | Second half step 3 | [DEC] |
-| 0x38 | MODE_CUSTOMISE | Read | Second half step 11 | [DEC] |
+| ID | Name | Operation | Notes | Evidence |
+| --- | --- | --- | --- | --- |
+| 0x09 | CURRENT_TIME | W | Second half step 13 | [DEC] |
+| 0x10 | BLE_FEATURES | R | Kind read, both halves | [DEC] |
+| 0x11 | BLE_SETTINGS | R/W | Second half step 1 | [DEC] |
+| 0x1D | DST_WATCH_STATE | R/W | Second half steps 7, 8 | [DEC] |
+| 0x1E | DST_SETTING | R/W | Second half steps 9, 10 | [DEC] |
+| 0x1F | CITY_NAME | R/W | Second half step 10 | [DEC] |
+| 0x20 | VERSION_INFO | R | Second half step 6 | [DEC] |
+| 0x22 | APP_INFO | R/W | First half | [DEC] |
+| 0x23 | WATCH_NAME | R/W | First half | [DEC] |
+| 0x24 | LOCATION_AND_RADIO_INFORMATION | W | Second half step 10 | [DEC] |
+| 0x28 | WATCH_COND | R | Second half step 6 | [DEC] |
+| 0x2F | SETTING_FOR_SENSOR | R/W | Second half step 10 | [DEC] |
+| 0x36 | CORRECT_SENSOR | W | Second half step 12 | [DEC] |
+| 0x37 | MISSION_LOG | R | Second half step 3 | [DEC] |
+| 0x38 | MODE_CUSTOMISE | R | Second half step 11 | [DEC] |
 
 ## Connect sequence
 
@@ -112,8 +116,8 @@ Kind flows through the steps follow. Steps 11 and 12 are conditional and skip fo
 
 The connection kind is BLE_FEATURES payload byte 7, read in the first half of every session. [DEC]
 
-| Kind | Common name | Behaviour in this family | Mark |
-|---|---|---|---|
+| Kind | Common name | Behaviour in this family | Evidence |
+| --- | --- | --- | --- |
 | 0 | Pairing [?] | Accepted on new connect only. Full sequence, analytics end-on-timeout, time write with wait | [DEC] |
 | 1 | Reconnect [?] | Full sequence, analytics abort-on-timeout, time write with wait | [DEC] |
 | 2 | Find me [DEC] | Session ends after the first half with a find-me success result. No second half steps | [DEC] |
@@ -131,6 +135,33 @@ The connection kind is BLE_FEATURES payload byte 7, read in the first half of ev
 | 128 | Reconnect after BLE update [DEC] | AirData reconnect finish process, then DST echo and time write with wait. This family has no BLE firmware channel | [DEC] |
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Enabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Enabled | [DEC] |
+| `isUseOver2AlmSetting` | Enabled | [DEC] |
+| `isEnableTmrSetting` | Enabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Enabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Enabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled for `GMC-B100`. Enabled for the other entries | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 The flags evaluate per model index, so a condition that compares the family index matches all five models and a condition that compares one model matches only that model. Two flags differ inside the family. Flag names are the capability identifiers used in the decompiled artifacts. [DEC]
 
@@ -209,7 +240,7 @@ Payload offsets in this document count from the first byte after the feature ID.
 CURRENT_TIME is written on the current time characteristic 00002a2b-0000-1000-8000-00805f9b34fb under the Casio current time service 26eb0002-b012-49a8-b1f8-394fb2032b0f, tunnelled as feature 0x09. The payload is 10 bytes. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 2 | Year, little-endian |
 | 2 | 1 | Month, 1 to 12 |
 | 3 | 1 | Day of month |
@@ -227,7 +258,7 @@ All rows [DEC]. The time value is computed in the time zone of the home city, wi
 BLE_SETTINGS is read and written in second half step 1. The offsets below apply to All Features models, which includes this family. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | Alert bits: 0-1 other, 2-3 mail, 6-7 call. Forced to 0x0A on the connect write |
 | 1 | 1 | Alert bits: 6-7 calendar. Forced to 0x0A on the connect write |
 | 2 | 1 | Alert bits: 4-5 SNS. Forced to 0x0A on the connect write |
@@ -248,7 +279,7 @@ All rows [DEC]. The auto-reconnect schedule runs 4 times per day for this family
 DST_WATCH_STATE carries 14 bytes. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | Watch number, set to 0 on the connect write |
 | 1 | 1 | Watch number, set to 1 on the connect write |
 | 2 | 1 | DST state: bit 0x01 DST on, bit 0x02 auto, bit 0x04 auto repair |
@@ -270,8 +301,8 @@ BLE_FEATURES payload byte 7 holds the connection kind. Payload bytes 0 to 6 are 
 
 These features are read or written by this family, but their payload layouts are not recovered from the decompiled artifacts. [?]
 
-| ID | Name | Access in this family | Mark |
-|---|---|---|---|
+| ID | Name | Access in this family | Evidence |
+| --- | --- | --- | --- |
 | 0x1E | DST_SETTING | Read twice, one slot per read, then written back per slot | [?] |
 | 0x1F | CITY_NAME | Read with a unit byte argument, written during step 10 | [?] |
 | 0x20 | VERSION_INFO | Read during the AirData update | [?] |
@@ -282,7 +313,7 @@ These features are read or written by this family, but their payload layouts are
 | 0x37 | MISSION_LOG | Read on every kind except 4 | [?] |
 | 0x38 | MODE_CUSTOMISE | Read on kinds 0, 1 and 5 | [?] |
 
-Family 32 hardware captures assign battery level to WATCH_COND byte 0 and temperature to byte 1, and 6-byte slots to DST_SETTING [HW] family 32. Those assignments do not verify this family, and the layouts remain unrecovered [?].
+Family 32 hardware captures assign battery level to WATCH_COND byte 0 and temperature to byte 1, and 6-byte slots to DST_SETTING [?] family 32. Those assignments do not verify this family, and the layouts remain unrecovered [?].
 
 ## Bulk transfers
 
@@ -293,7 +324,7 @@ Three bulk transfers run in the second half, each over the DRSP characteristic 2
 Phone to watch write, 5 bytes. All rows [DEC].
 
 | Byte | Meaning |
-|---|---|
+| --- | --- |
 | 0 | Command: 0 start, 3 abort, 4 end and commit |
 | 1 | Category |
 | 2 to 4 | Length, little-endian 24 bit |
@@ -301,7 +332,7 @@ Phone to watch write, 5 bytes. All rows [DEC].
 Watch to phone notification. All rows [DEC].
 
 | Byte | Meaning |
-|---|---|
+| --- | --- |
 | 0 | Command: 0 start, 3 abort, 4 end |
 | 1 | Category |
 | 2 to 4 | Total length, little-endian 24 bit |
@@ -321,7 +352,7 @@ The exercise transfer runs on DRSP category 0x11 in second half step 5. [DEC]
 6. A two-byte CONVOY notification 03 00 cancels the transfer, and the phone answers with a DRSP abort. [DEC]
 7. Each DRSP write waits up to 20 seconds for completion. [DEC]
 
-The exercise record layout is not recovered for this family [?]. Family 32 captures show a 400-byte step record on the same category, which does not verify this family [HW] family 32.
+The exercise record layout is not recovered for this family [?]. Family 32 captures show a 400-byte step record on the same category, which does not verify this family [?] family 32.
 
 ### Altitude and analytics transfers
 
@@ -349,11 +380,13 @@ The capability matrix lists the two flags that differ inside the family and thei
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] from decompiled Casio software artifacts, [HW] from community hardware captures, [?] unverified. No community captures exist for this family, so family claims carry [DEC] or [?]. Family 32 captures are cited where they exist and are marked as family 32.
+This review found no direct hardware evidence for the entries in this report. [?]
 
-No community hardware captures exist for any model in this family, so every layout remains unverified on real hardware [?].
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
+
+No hardware capture was reviewed for any model in this family, so every layout remains unverified on real hardware [?].
 
 ### Quirks
 

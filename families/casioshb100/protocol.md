@@ -2,27 +2,27 @@
 
 ## Scope
 
-Protocol families 7 and 8, connection handler CasioShb100Handler. Four watch models share one handler and one payload set.
+`CasioShb100Handler` handles 4 device entries at family indices 7 and 8. [DEC]
 
-Family indices 7 and 8 group four models under the handler CasioShb100Handler. The handler factory routes switch cases 9 to 12 to one implementation. [DEC]
+The app’s All-Features flag is disabled for these entries. [DEC]
 
-| Model | Advertised contain-name | Family index | Handler switch case | Marks |
-|---|---|---|---|---|
-| SHB_100 | SHB-100 | 7 | 9 | [DEC] |
-| SHB_200 | SHB-200 | 8 | 10 | [DEC] |
-| EQB_600 | EQB-600 | 7 | 11 | [DEC] |
-| EQB_700 | EQB-700 | 8 | 12 | [DEC] |
-
-The advertised name carries the prefix "CASIO " before the contain-name, for example "CASIO SHB-100". [DEC] The prefix is stripped before model lookup. [DEC]
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `SHB_100` | `SHB-100` | 7 | 9 | [DEC] |
+| `SHB_200` | `SHB-200` | 8 | 10 | [DEC] |
+| `EQB_600` | `EQB-600` | 7 | 11 | [DEC] |
+| `EQB_700` | `EQB-700` | 8 | 12 | [DEC] |
 
 CasioShb100Handler extends the base configuration handler directly, not the all-features handler base used by later families. Its primary service list contains four services: the standard TX power service, the Casio current time service, the Casio immediate alert service and the Casio watch features service. [DEC]
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 The watch features service carries every setting and identity characteristic. [DEC]
 
-| Service | UUID | Marks |
-|---|---|---|
+| Service | UUID | Evidence |
+| --- | --- | --- |
 | TX power (standard) | 00001804-0000-1000-8000-00805f9b34fb | [DEC] |
 | Casio current time | 26eb0002-b012-49a8-b1f8-394fb2032b0f | [DEC] |
 | Casio immediate alert | 26eb0005-b012-49a8-b1f8-394fb2032b0f | [DEC] |
@@ -30,29 +30,29 @@ The watch features service carries every setting and identity characteristic. [D
 
 Characteristics in the shared client under the watch features service unless noted. The connect sequence of this family touches only the watch name, BLE features, app information, setting for BLE, version information, DST watch state, DST setting, current time, local time information, alert level and TX power level characteristics. The remaining characteristics exist in the shared client code, but the capability flags of this family gate them off and the connect sequence never reads or writes them. [DEC]
 
-| Characteristic | UUID | Direction | Role | Marks |
-|---|---|---|---|---|
-| BLE features | 26eb000e-b012-49a8-b1f8-394fb2032b0f | read | Connection kind and watch capabilities | [DEC] |
+| Characteristic | UUID | Operation | Role | Evidence |
+| --- | --- | --- | --- | --- |
+| BLE features | 26eb000e-b012-49a8-b1f8-394fb2032b0f | R | Connection kind and watch capabilities | [DEC] |
 | Setting for BLE | 26eb000f-b012-49a8-b1f8-394fb2032b0f | read, write, indicate | BLE behaviour settings | [DEC] |
-| Setting for basic | 26eb0011-b012-49a8-b1f8-394fb2032b0f | read, write | Display and tone settings | [DEC] |
-| Setting for ALM | 26eb0013-b012-49a8-b1f8-394fb2032b0f | read, write | Alarm records | [DEC] |
-| Setting for TMR | 26eb0015-b012-49a8-b1f8-394fb2032b0f | read, write | Countdown timer | [DEC] |
-| DST flag | 26eb0017-b012-49a8-b1f8-394fb2032b0f | read, write | DST rule flag | [DEC] |
-| Setting for hand set | 26eb0020-b012-49a8-b1f8-394fb2032b0f | write, indicate | Hand movement commands | [DEC] |
-| Setting for STW | 26eb0022-b012-49a8-b1f8-394fb2032b0f | read, write | Stopwatch settings | [DEC] |
+| Setting for basic | 26eb0011-b012-49a8-b1f8-394fb2032b0f | R/W | Display and tone settings | [DEC] |
+| Setting for ALM | 26eb0013-b012-49a8-b1f8-394fb2032b0f | R/W | Alarm records | [DEC] |
+| Setting for TMR | 26eb0015-b012-49a8-b1f8-394fb2032b0f | R/W | Countdown timer | [DEC] |
+| DST flag | 26eb0017-b012-49a8-b1f8-394fb2032b0f | R/W | DST rule flag | [DEC] |
+| Setting for hand set | 26eb0020-b012-49a8-b1f8-394fb2032b0f | W/I | Hand movement commands | [DEC] |
+| Setting for STW | 26eb0022-b012-49a8-b1f8-394fb2032b0f | R/W | Stopwatch settings | [DEC] |
 | Data request SP (DRSP) | 26eb0023-b012-49a8-b1f8-394fb2032b0f | write, notify, indicate | Bulk transfer control | [DEC] |
-| Convoy (CONVOY) | 26eb0024-b012-49a8-b1f8-394fb2032b0f | write, notify | Bulk transfer payload | [DEC] |
-| DST watch state | 26eb0025-b012-49a8-b1f8-394fb2032b0f | read, write | Home and world time state | [DEC] |
-| DST setting | 26eb0026-b012-49a8-b1f8-394fb2032b0f | read, write | Per-city timezone and DST rule | [DEC] |
-| City name | 26eb0027-b012-49a8-b1f8-394fb2032b0f | read, write | City name strings | [DEC] |
-| Version information | 26eb0028-b012-49a8-b1f8-394fb2032b0f | read, write | Firmware and data versions | [DEC] |
-| DST transaction | 26eb0029-b012-49a8-b1f8-394fb2032b0f | write | DST update transaction control | [DEC] |
-| App information | 26eb002a-b012-49a8-b1f8-394fb2032b0f | read, write | Client identifier | [DEC] |
-| Watch name | 26eb002b-b012-49a8-b1f8-394fb2032b0f | read, write | Advertised watch name | [DEC] |
-| Current time | 00002a2b-0000-1000-8000-00805f9b34fb under 26eb0002 | write | Time synchronisation | [DEC] |
-| Local time information | 00002a0f-0000-1000-8000-00805f9b34fb under 26eb0002 | write | Timezone and DST offsets | [DEC] |
-| Alert level | 00002a06-0000-1000-8000-00805f9b34fb under 26eb0005 | notify | Watch-to-phone find me | [DEC] |
-| TX power level | 00002a07-0000-1000-8000-00805f9b34fb under 00001804 | read | Connection readiness check | [DEC] |
+| Convoy (CONVOY) | 26eb0024-b012-49a8-b1f8-394fb2032b0f | W/N | Bulk transfer payload | [DEC] |
+| DST watch state | 26eb0025-b012-49a8-b1f8-394fb2032b0f | R/W | Home and world time state | [DEC] |
+| DST setting | 26eb0026-b012-49a8-b1f8-394fb2032b0f | R/W | Per-city timezone and DST rule | [DEC] |
+| City name | 26eb0027-b012-49a8-b1f8-394fb2032b0f | R/W | City name strings | [DEC] |
+| Version information | 26eb0028-b012-49a8-b1f8-394fb2032b0f | R/W | Firmware and data versions | [DEC] |
+| DST transaction | 26eb0029-b012-49a8-b1f8-394fb2032b0f | W | DST update transaction control | [DEC] |
+| App information | 26eb002a-b012-49a8-b1f8-394fb2032b0f | R/W | Client identifier | [DEC] |
+| Watch name | 26eb002b-b012-49a8-b1f8-394fb2032b0f | R/W | Advertised watch name | [DEC] |
+| Current time | 00002a2b-0000-1000-8000-00805f9b34fb under 26eb0002 | W | Time synchronisation | [DEC] |
+| Local time information | 00002a0f-0000-1000-8000-00805f9b34fb under 26eb0002 | W | Timezone and DST offsets | [DEC] |
+| Alert level | 00002a06-0000-1000-8000-00805f9b34fb under 26eb0005 | N | Watch-to-phone find me | [DEC] |
+| TX power level | 00002a07-0000-1000-8000-00805f9b34fb under 00001804 | R | Connection readiness check | [DEC] |
 
 The all-features tunnelling characteristics 26eb002c (read request) and 26eb002d (all features) exist in the shared client code, but the model flag for all-features tunnelling is disabled for all four models of this family. [DEC] The transport is negotiated at discovery time: the client tunnels all feature access through 26eb002c and 26eb002d only when the watch exposes the all-features characteristic, and otherwise reads and writes the characteristics above directly. [DEC] Whether family 7 and 8 hardware exposes the tunnelling characteristics is not verified. [?]
 
@@ -60,22 +60,22 @@ The all-features tunnelling characteristics 26eb002c (read request) and 26eb002d
 
 When tunnelling is active, each characteristic is addressed by a one-byte class identifier written to 26eb002c for reads and prepended to writes on 26eb002d. The class identifiers for this family are listed in the table below. [DEC]
 
-| Feature | Class identifier | Direction |
-|---|---|---|
-| BLE features | 0x10 | read |
+| Feature | ID | Operation |
+| --- | --- | --- |
+| BLE features | 0x10 | R |
 | Setting for BLE | 0x11 | read, write, indicate |
-| Setting for basic | 0x13 | read, write |
-| Setting for ALM | 0x15 | read, write |
-| Setting for TMR | 0x18 | read, write |
-| Setting for hand set | 0x1A | write, indicate |
-| Setting for STW | 0x1C | read, write |
-| DST watch state | 0x1D | read, write |
-| DST setting | 0x1E | read, write |
-| City name | 0x1F | read, write |
-| Version information | 0x20 | read, write |
-| App information | 0x22 | read, write |
-| Watch name | 0x23 | read, write |
-| Current time | 0x09 | write |
+| Setting for basic | 0x13 | R/W |
+| Setting for ALM | 0x15 | R/W |
+| Setting for TMR | 0x18 | R/W |
+| Setting for hand set | 0x1A | W/I |
+| Setting for STW | 0x1C | R/W |
+| DST watch state | 0x1D | R/W |
+| DST setting | 0x1E | R/W |
+| City name | 0x1F | R/W |
+| Version information | 0x20 | R/W |
+| App information | 0x22 | R/W |
+| Watch name | 0x23 | R/W |
+| Current time | 0x09 | W |
 
 ## Connect sequence
 
@@ -119,8 +119,8 @@ The handler runs a message-driven state machine. Message codes below name the in
 
 ## Connection kinds
 
-| Kind | Meaning | New connect | Reconnect | Session end | Marks |
-|---|---|---|---|---|---|
+| Kind | Meaning | New connect | Reconnect | Session end | Evidence |
+| --- | --- | --- | --- | --- | --- |
 | 0 | Pairing | accepted | accepted | 1000 ms wait | [DEC] |
 | 1 | Reconnect | accepted | accepted | 1000 ms wait | [DEC] |
 | 2 | Find me | rejected | find-me task | immediate | [DEC] |
@@ -133,6 +133,33 @@ The handler runs a message-driven state machine. Message codes below name the in
 Kinds 6, 7, 8, 11, 12, 13, 14 and 17 select dedicated tasks in the shared handler base for stopwatch, location-indicator, mission-log, find-me and fish-log sessions. The CasioShb100Handler does not implement those tasks, so these kinds fall through to the default second-half path. Whether they can occur on family 7 and 8 hardware is unknown. [DEC][?]
 
 ## Capability matrix
+
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Disabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Enabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 4 | [DEC] |
+| `isEnableAlmSetting` | Disabled | [DEC] |
+| `isUseOver2AlmSetting` | Disabled | [DEC] |
+| `isEnableTmrSetting` | Disabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Disabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
 
 The per-model capability flags in the decompiled artifacts evaluate against the model index. Flags that compare the family index apply to all four models. [DEC]
 
@@ -207,7 +234,7 @@ Offset convention: payload offsets in tables are relative to the start of the ch
 ### BLE features (26eb000e, read)
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 7 | 1 | Connection kind, see the kind table |
 
 Other bytes of this payload are not decoded in the reviewed code paths for this family. [?]
@@ -217,7 +244,7 @@ Other bytes of this payload are not decoded in the reviewed code paths for this 
 The layout uses the direct-access offsets because the all-features flag is disabled for this family. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 to 2 | 3 | Alert bitfields for call, mail and similar categories |
 | 3 | 1 | Value byte |
 | 4 | 1 | Flags: bit 0x04 cleared on connect, bit 0x08 set on connect for this family |
@@ -242,7 +269,7 @@ Up to 20 bytes for this family, UTF-8, zero-padded. The write truncates or pads 
 ### Version information (26eb0028, read and write)
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | DST data version |
 | 1 | 1 | DST identifier |
 | 2 | 1 | Protected watch software version |
@@ -263,7 +290,7 @@ The connect sequence writes a one-byte payload holding only the DST version at o
 14 bytes. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | Home watch number |
 | 1 | 1 | World watch number |
 | 2 | 1 | Home DST state: bit 0 = DST on, bit 1 = automatic, bit 2 = automatic replace |
@@ -277,7 +304,7 @@ City value 0xFFFF marks an empty slot. The values 65531, 65532 and 65534 mark cl
 6 bytes per slot. Two reads return the home and world slots. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 1 | Watch number (0 = home, 1 = world) |
 | 1 to 2 | 2 | City number u16le |
 | 3 | 1 | UTC offset in 15-minute units, signed |
@@ -289,7 +316,7 @@ City value 0xFFFF marks an empty slot. The values 65531, 65532 and 65534 mark cl
 10 bytes. [DEC]
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 to 1 | 2 | Year u16le |
 | 2 | 1 | Month 1 to 12 |
 | 3 | 1 | Day |
@@ -307,7 +334,7 @@ The local time information characteristic 00002a0f takes 2 bytes: UTC offset div
 Field offsets recovered from the decompiled parser. [DEC] The semantic meaning of each counter is named by the parser. [DEC]
 
 | Offset | Size | Field name in the parser |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 5 | Save time |
 | 5 | 2 | Auto receive |
 | 7 | 2 | Key time connection |
@@ -333,7 +360,7 @@ Bulk data moves through the DRSP control characteristic 26eb0023 and the CONVOY 
 DRSP request packet, phone to watch, 5 bytes, write with response. [DEC]
 
 | Field | Offset | Size | Meaning |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Command | 0 | 1 | 0 = start, 3 = abort, 4 = end and commit |
 | Category | 1 | 1 | Transfer category |
 | Length | 2 | 3 | Length u24le |
@@ -342,8 +369,8 @@ The DRSP notification from the watch carries command at 0, category at 1, total 
 
 ### Categories this family uses
 
-| Category | Data | Size | Finish behaviour | Marks |
-|---|---|---|---|---|
+| Category | Data | Size | Finish behaviour | Evidence |
+| --- | --- | --- | --- | --- |
 | 0x05 | Usage statistics, version 1 layout | 102 bytes expected | new connections commit with command 4, reconnects abort with command 3 | [DEC] |
 | 0x02 | DST rule data, phone to watch | bundled blocks | written when the DST version differs, followed by the version information write | [DEC] |
 
@@ -365,9 +392,11 @@ The four models share one handler, one payload set and one capability set. The d
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] derived from the decompiled Casio software artifacts, [HW] confirmed by hardware captures or community projects, [?] not recovered or needs hardware verification. No community project covers these models. The community captures in the trrrst-watch project cover the F-B100W (family qw3552) and the dakk protocol notes cover the GBD-200 (family qw3475). Neither covers the SHB-100, SHB-200, EQB-600 or EQB-700, so every statement in this document rests on the decompiled artifacts alone and needs hardware verification [?].
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 ### Quirks
 
@@ -388,5 +417,4 @@ Verification marks: [DEC] derived from the decompiled Casio software artifacts, 
 7. Whether an OS-level bond is required or supported. [?]
 
 - [DEC] Everything in this document: model list, handler routing, service and characteristic UUIDs, connection sequence, payload layouts, bulk transfer framing, capability flags, pairing behaviour. Derived from the decompiled Casio software artifacts.
-- [HW] Nothing. No community project or hardware capture covers the SHB-100, SHB-200, EQB-600 or EQB-700. The community project trrrst-watch covers the F-B100W (family qw3552) and the dakk protocol notes cover the GBD-200 (family qw3475).
 - [?] All hardware behaviour of this family, listed in the open questions above.

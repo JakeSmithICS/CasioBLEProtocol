@@ -2,23 +2,25 @@
 
 ## Scope
 
-Protocol family 1, connection handler GshockTypeAHandler. Two watch models share one handler and one connect sequence built from standard Bluetooth SIG services plus four Casio proprietary services.
+`GshockTypeAHandler` handles 2 device entries at family index 1. [DEC]
 
-Family index 1 groups two models under the handler GshockTypeAHandler. The handler factory routes both models to one implementation through dispatch cases 1 and 2. [DEC]
+The app’s All-Features flag is disabled for these entries. [DEC]
 
-| Model | Advertised contain-name | Family index | Handler switch case | Marks |
-|---|---|---|---|---|
-| GSHOCK_TYPE_A_2KEY | GB-5600A | 1 | 1 | [DEC] |
-| GSHOCK_TYPE_A_3KEY | GB-6900A | 1 | 2 | [DEC] |
+| Device enum | Name match | Family index | Factory case | Evidence |
+| --- | --- | --- | --- | --- |
+| `GSHOCK_TYPE_A_2KEY` | `GB-5600A` | 1 | 1 | [DEC] |
+| `GSHOCK_TYPE_A_3KEY` | `GB-6900A` | 1 | 2 | [DEC] |
 
-The advertised name carries the prefix "CASIO " before the contain-name, for example "CASIO GB-5600A". The client strips the prefix and matches the contain-name as a substring. [DEC] No hardware captures exist for either model. [?]
+Two watch models share one handler and one connect sequence built from standard Bluetooth SIG services plus four Casio proprietary services.
+
+See the [CASIO WATCHES 4.7.0 sources](../../docs/sources.md#casio-watches-470) for model and handler references. The [shared transport reference](../../docs/core-transport.md) defines UUIDs and offsets.
 
 ## GATT services and characteristics
 
 The configuration handler requires every service in its primary list to be present on the watch. A missing service aborts the session with a not-found-service failure before any write. [DEC]
 
-| Service | UUID | Role | Marks |
-|---|---|---|---|
+| Service | UUID | Role | Evidence |
+| --- | --- | --- | --- |
 | Casio Alert Notification Service | 26eb0000-b012-49a8-b1f8-394fb2032b0f | Alert notification, indication control point | [DEC] |
 | Casio Phone Alert Status Service | 26eb0001-b012-49a8-b1f8-394fb2032b0f | Phone ringer status, ringer control point | [DEC] |
 | Casio Current Time Service | 26eb0002-b012-49a8-b1f8-394fb2032b0f | Current time and local time information | [DEC] |
@@ -27,8 +29,8 @@ The configuration handler requires every service in its primary list to be prese
 | Immediate Alert Service | 00001802-0000-1000-8000-00805f9b34fb | Standard phone to watch alert | [DEC] |
 | Link Loss Service | 00001803-0000-1000-8000-00805f9b34fb | Standard link loss alert level | [DEC] |
 
-| Characteristic | Service | UUID | Direction used | Marks |
-|---|---|---|---|---|
+| Characteristic | Service | UUID | Operation | Evidence |
+| --- | --- | --- | --- | --- |
 | Alert Level | Link Loss | 00002a06-0000-1000-8000-00805f9b34fb | phone to watch, write | [DEC] |
 | Alert Level | Casio Immediate Alert | 00002a06-0000-1000-8000-00805f9b34fb | watch to phone, notify | [DEC] |
 | Alert Notification Control Point | Casio Alert Notification | 00002a44-0000-1000-8000-00805f9b34fb | watch to phone, indicate | [DEC] |
@@ -44,19 +46,19 @@ The Casio Watch Features Service 26eb000d-b012-49a8-b1f8-394fb2032b0f is not in 
 
 ## Feature and opcode table
 
-| Command | Characteristic | Direction | Payload | Marks |
-|---|---|---|---|---|
+| Command | Characteristic | Operation | Payload | Evidence |
+| --- | --- | --- | --- | --- |
 | Write link loss alert level | LLS Alert Level | write, no response | 1 byte: 0 no alert, 1 mild, 2 high | [DEC] |
-| Enable find me notifications | CIAS Alert Level CCC | write | 01 00 | [DEC] |
-| Enable alert notification indications | CANS Control Point CCC | write | 02 00 | [DEC] |
-| Enable ringer notifications | CPASS Ringer Control Point CCC | write | 01 00 | [DEC] |
-| Enable request notifications | CVSS A Not W Req Not CCC | write | 01 00 | [DEC] |
-| Enable common setting notifications | CVSS A Not Com Set Not CCC | write | 01 00 | [DEC] |
+| Enable find me notifications | CIAS Alert Level CCC | W | 01 00 | [DEC] |
+| Enable alert notification indications | CANS Control Point CCC | W | 02 00 | [DEC] |
+| Enable ringer notifications | CPASS Ringer Control Point CCC | W | 01 00 | [DEC] |
+| Enable request notifications | CVSS A Not W Req Not CCC | W | 01 00 | [DEC] |
+| Enable common setting notifications | CVSS A Not Com Set Not CCC | W | 01 00 | [DEC] |
 | Write current time | CCTS Current Time | write, no response | 10 bytes, layout in Payload layouts | [DEC] |
 | Write local time information | CCTS Local Time Information | write, no response | 2 bytes | [DEC] |
 | Write virtual server features | CVSS Virtual Server Feature | write, no response | 2 bytes: flags, 00 | [DEC] |
-| Watch request notification | CVSS A Not W Req Not | notify | 3 bytes: service id u16le, request type | [DEC] |
-| Ringer control | CPASS Ringer Control Point | write | 1 byte: 1 silent mode, 2 mute once, 3 cancel silent mode | [DEC] |
+| Watch request notification | CVSS A Not W Req Not | N | 3 bytes: service id u16le, request type | [DEC] |
+| Ringer control | CPASS Ringer Control Point | W | 1 byte: 1 silent mode, 2 mute once, 3 cancel silent mode | [DEC] |
 
 ## Connect sequence
 
@@ -84,7 +86,34 @@ No connection kind branching exists in this family. The handler reads no kind by
 
 ## Capability matrix
 
-The per-model capability flags in the decompiled artifacts evaluate against the model index. Both family 1 models share index 1, so every flag gives the same value for both. [DEC]
+### Client flags
+
+Values come from `CasioLibUtil.DeviceType` in app version 4.7.0. They describe app branches. [DEC]
+
+| Client predicate | App result by model | Evidence |
+| --- | --- | --- |
+| `isUseAllFeatures` | Disabled | [DEC] |
+| `isUseMultiple` | Disabled | [DEC] |
+| `isPartTimeLink` | Disabled | [DEC] |
+| `isPartTimeLinkAndAlwaysConnect` | Disabled | [DEC] |
+| `getTimeAdjustmentCount` | 1 | [DEC] |
+| `isEnableAlmSetting` | Disabled | [DEC] |
+| `isUseOver2AlmSetting` | Disabled | [DEC] |
+| `isEnableTmrSetting` | Disabled | [DEC] |
+| `isEnableProgramTmrSetting` | Disabled | [DEC] |
+| `isEnableExerciseSetting` | Disabled | [DEC] |
+| `isEnableNotificationManager` | Disabled | [DEC] |
+| `isEnableReminderSetting` | Disabled | [DEC] |
+| `isUseReadAndWriteCityName` | Disabled | [DEC] |
+| `isUseWT5City` | Disabled | [DEC] |
+| `isUseDstWatchStateAutoDstRep` | Disabled | [DEC] |
+| `isUseCEPData` | Disabled | [DEC] |
+| `isStartQW3475LogReceiveOnConnected` | Disabled | [DEC] |
+| `isStartQW3515LogReceiveOnConnected` | Disabled | [DEC] |
+| `isSmpPairing` | Disabled | [DEC] |
+| `isNeedCreateBond` | Disabled | [DEC] |
+
+Both entries have family index 1. The app can still test an individual enum entry. [DEC]
 
 ### Enabled flags
 
@@ -168,7 +197,7 @@ Offset convention: payload offsets in tables exclude any opcode or command byte 
 ### Current time payload
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 2 | Year u16le |
 | 2 | 1 | Month, 1 to 12 |
 | 3 | 1 | Day of month |
@@ -179,12 +208,12 @@ Offset convention: payload offsets in tables exclude any opcode or command byte 
 | 8 | 1 | Fraction, milliseconds x 256 / 1000 |
 | 9 | 1 | Adjust reason: 0 none, 1 manual, 4 timezone change, 8 DST |
 
-The time value is computed in the home city timezone taken from the bundled city data, with the DST offset added when the city observes summer time at the current date. The adjust reason is fixed at 1 for this write path. [DEC] The byte layout matches the current time payload confirmed on family 32 hardware by the trrrst-watch community project. [HW: trrrst-watch, F-B100W]
+The time value is computed in the home city timezone taken from the bundled city data, with the DST offset added when the city observes summer time at the current date. The adjust reason is fixed at 1 for this write path. [DEC] The byte layout matches the current time payload confirmed on family 32 hardware by the trrrst-watch community project. [HW: F-B100W]
 
 ### Watch request notification layout
 
 | Offset | Size | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 2 | Service id u16le: 0 alert notification, 2 current time, 7 virtual server, 8 DST |
 | 2 | 1 | Request type: 1 current time, 2 local time |
 
@@ -192,7 +221,7 @@ Notifications shorter than 3 bytes are ignored. [DEC]
 
 ## Bulk transfers
 
-None. The bulk transfer server is created only for models with the usage statistics flag, which is false for family 1, and the handler issues no data request writes. The DRSP and CONVOY characteristics are not part of the primary service list. [DEC] The DRSP and CONVOY transfer mechanism itself is confirmed on other families' hardware: the trrrst-watch project on family 32 and the dakk protocol notes on family 22. [HW: trrrst-watch, dakk-protocol.md]
+None. The bulk transfer server is created only for models with the usage statistics flag, which is false for family 1, and the handler issues no data request writes. The DRSP and CONVOY characteristics are not part of the primary service list. [DEC] The DRSP and CONVOY transfer mechanism itself is confirmed on other families' hardware: the trrrst-watch project on family 32 and the dakk protocol notes on family 22. [HW: GBD-200][HW: F-B100W]
 
 ## Bond behaviour
 
@@ -206,12 +235,14 @@ No protocol differences exist between GSHOCK_TYPE_A_2KEY and GSHOCK_TYPE_A_3KEY.
 
 ## Verification status
 
-**Hardware captures are needed for this family.** Most models here have no capture behind them yet. See [how to contribute](../../CONTRIBUTING.md) to verify this map on a real watch.
+### Evidence scope
 
-Verification marks: [DEC] from the decompiled Casio software artifacts, [HW] confirmed by community hardware projects, [?] not recovered or needing hardware verification. No community project covers family 1 hardware, so every statement about these models rests on the decompiled artifacts alone. Community captures exist for family 32 (the trrrst-watch project, F-B100W) and family 22 (the dakk protocol notes, GBD-200) and are cited only where they corroborate shared mechanisms.
+This review found no direct hardware evidence for the entries in this report. [?]
+
+See the [contribution guide](../../CONTRIBUTING.md) for capture requirements.
 
 - [DEC] All content: handler structure, service list, connect sequence, payload layouts, capability flags, pairing behaviour. Derived from the decompiled Casio software artifacts.
-- [HW] Current time payload layout and the general request notification mechanism are corroborated by community projects on other families: trrrst-watch for family 32, the dakk protocol notes for family 22. No community project covers family 1 models.
+- [?] Current time payload layout and the general request notification mechanism are corroborated by community projects on other families: trrrst-watch for family 32, the dakk protocol notes for family 22. No community project covers family 1 models.
 - [?] Watch side behaviour of every step. The phone side reaction to finder alerts. Whether the watch requests bonding outside the configuration flow. The meaning of the 2KEY and 3KEY name suffixes in protocol terms.
 
 ### Quirks
